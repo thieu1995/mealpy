@@ -65,15 +65,22 @@ def test_para_grids(problem, para_grids, request):
     except TypeError:
         assert True
 
+
 @pytest.mark.parametrize("param_grid", [
+    [],
+    {},
     {"epoch": [10, 20], "pop_size": [50, 100, 150]},
     {"epoch": [10], "pop_size": np.array([50, 100]), "a": ["x", "y", "z"]},
     [{"epoch": [10, 20], "pop_size": [50, 100]}, {}, {"a": [1, 2, 3], "b": [True, False]}],
+    [{}, {"a": [1, 2]}, {}],
 ])
 def test_parameter_grid_getitem_matches_iteration(param_grid):
     grid = ParameterGrid(param_grid)
-    params = [grid[idx] for idx in range(len(grid))]
-    assert params == list(grid)
-    assert [list(p) for p in params] == [list(p) for p in grid]
+    expected = list(grid)
+    assert len(grid) == len(expected)
+    for idx in range(-len(grid), len(grid)):
+        assert list(grid[idx].items()) == list(expected[idx].items())
+    with pytest.raises(IndexError):
+        grid[-len(grid) - 1]
     with pytest.raises(IndexError):
         grid[len(grid)]

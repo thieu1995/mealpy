@@ -109,13 +109,19 @@ class ParameterGrid:
         Parameters
         ----------
         ind : int
-            The iteration index
+            The iteration index. Negative indices count from the end of the entire grid.
 
         Returns
         -------
         params : dict of str to any
             Equal to list(self)[ind]
         """
+        ind = operator.index(ind)
+        if ind < 0:
+            ind += len(self)
+            if ind < 0:
+                raise IndexError("ParameterGrid index out of range")
+
         # This is used to make discrete sampling without replacement memory efficient.
         for sub_grid in self.param_grid:
             # XXX: could memoize information used here
