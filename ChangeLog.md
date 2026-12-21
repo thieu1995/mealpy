@@ -97,6 +97,7 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
 + Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
 + Fix `OriginalDOA` exploitation for one-dimensional problems.
++ Run Python 3.8 and 3.9 CI jobs on Ubuntu 24.04 so GitHub Actions can install both versions.
 + Update docs, examples, and tests.
 
 
