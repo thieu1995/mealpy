@@ -132,9 +132,9 @@ class Optimizer:
             pass
         elif type(starting_solutions) in self.SUPPORTED_ARRAYS and len(starting_solutions) == self.pop_size:
             if type(starting_solutions[0]) in self.SUPPORTED_ARRAYS and len(starting_solutions[0]) == self.problem.n_dims:
-                if self.mode in self.AVAILABLE_MODES:
-                    self.pop = [self.generate_empty_agent(solution) for solution in starting_solutions]
-                    self.pop = self.update_target_for_population(self.pop)
+                if self.mode in self.AVAILABLE_MODES and type(self).generate_agent is Optimizer.generate_agent:
+                    pop = [self.generate_empty_agent(solution) for solution in starting_solutions]
+                    self.pop = self._evaluate_initial_population(pop)
                 else:
                     self.pop = [self.generate_agent(solution) for solution in starting_solutions]
             else:
@@ -336,8 +336,13 @@ class Optimizer:
         return self._finalize_agent(agent)
 
     def _finalize_agent(self, agent: Agent) -> Agent:
-        """Initialize optimizer-specific state once a new agent has a target."""
+        """Set properties that depend on the new agent's target and return the agent."""
         return agent
+
+    def _evaluate_initial_population(self, pop: List[Agent]) -> List[Agent]:
+        """Evaluate a batch of new agents before initializing their target-dependent state."""
+        pop = self.update_target_for_population(pop)
+        return [self._finalize_agent(agent) for agent in pop]
 
     def generate_population(self, pop_size: int = None) -> List[Agent]:
         """
@@ -355,8 +360,7 @@ class Optimizer:
 
         # Advance both the problem and optimizer RNGs in the parent, in population order.
         pop = [self.generate_empty_agent() for _ in range(pop_size)]
-        pop = self.update_target_for_population(pop)
-        return [self._finalize_agent(agent) for agent in pop]
+        return self._evaluate_initial_population(pop)
 
     def amend_solution(self, solution: np.ndarray) -> np.ndarray:
         """

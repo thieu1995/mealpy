@@ -97,6 +97,19 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
 + Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
 + Fix `OriginalDOA` exploitation for one-dimensional problems.
++ Fix duplicate agents and missing function evaluation counts during parallel population initialization (#288).
++ Fix missing custom agent properties when passing `starting_solutions` to `solve()` in `swarm`, `thread`, and `process` modes.
+  + **For custom optimizers, keep the default `generate_agent()` whenever possible.** Override either or both of the following methods.
+    + Use `generate_empty_agent(self, solution=None)` to initialize properties that do not require fitness, such as velocity.
+      Use the supplied solution when present and generate a random one only when `solution is None`.
+    + Use `_finalize_agent(self, agent)` for properties that depend on `agent.target`.
+      For example, set `agent.local_target = agent.target.copy()` and return `agent`.
+  + With the default `generate_agent()`, MEALPY calls `_finalize_agent()` once per agent after evaluating its initial position,
+    whether generated randomly or supplied through `starting_solutions`. Do not call it a second time.
+  + Override `generate_agent()` only if you need a custom evaluation sequence. This makes population initialization
+    sequential even in `thread` and `process` modes. If you bypass `super().generate_agent()`, use `self.get_target()`
+    to count evaluations and return `self._finalize_agent(agent)` after setting `agent.target`.
+  + Override `generate_population()` only if your algorithm requires a custom population initialization strategy.
 + Run Python 3.8 and 3.9 CI jobs on Ubuntu 24.04 so GitHub Actions can install both versions.
 + Update docs, examples, and tests.
 

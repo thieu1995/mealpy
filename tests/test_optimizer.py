@@ -139,6 +139,37 @@ def test_generate_population_counts_extra_evaluations():
         assert agent.local_target.fitness == pytest.approx(_sphere(agent.local_solution))
 
 
+@pytest.fixture
+def starting_solutions():
+    return np.linspace(-9, 9, 100).reshape(20, 5)
+
+
+@pytest.mark.parametrize("mode", ["single", "swarm", "thread", "process"])
+def test_starting_solutions_initialize_personal_bests(mode, starting_solutions):
+    model = _population_model(PSO.CL_PSO, mode)
+    model.before_initialization(starting_solutions.copy())
+    assert model.nfe_counter == len(starting_solutions)
+    np.testing.assert_array_equal([agent.solution for agent in model.pop], starting_solutions)
+    for agent in model.pop:
+        assert agent.local_target.fitness == pytest.approx(_sphere(agent.solution))
+        assert agent.local_target is not agent.target
+
+
+def test_solve_finalizes_starting_solutions_once(starting_solutions):
+    model = _population_model(SLO.ModifiedSLO, "thread")
+    model.solve(model.problem, mode="thread", n_workers=2, seed=1, starting_solutions=starting_solutions)
+    # Each agent needs its initial position, its opposite, and one trial position.
+    assert model.nfe_counter == 3 * len(starting_solutions)
+
+
+def test_starting_solutions_respect_custom_generate_agent(starting_solutions):
+    model = _population_model(PSO.OriginalPSO, "swarm")
+    model.before_initialization(starting_solutions)
+    assert model.nfe_counter == len(starting_solutions)
+    for agent in model.pop:
+        assert agent.local_target.fitness == agent.target.fitness
+
+
 def test_update_target_for_population(model):
     pop = model.generate_population(5)
     list_targets = [model.get_target(agent.solution) for agent in pop]
