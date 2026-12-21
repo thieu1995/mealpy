@@ -93,6 +93,11 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Add `Superb Fairy-wren Optimization Algorithm (SFOA)` to the `swarm-based` group.
 + Add `Schrodinger Optimizer (SRA)` to the `physics-based` group.
 + Add `Cultural History Optimization Algorithm (CHOA)` to the `human-based` group.
++ Add `Divine Religions Algorithm (DRA)` to the `human-based` group.
++ Add `Eel and Grouper Optimizer (EGO)` to the `swarm-based` group.
++ Add `Quadratic Interpolation Optimization (QIO)` to the `math-based` group.
++ Add `Animated Oat Optimization (AOO)` to the `bio-based` group.
++ Add `Catch Fish Optimization Algorithm (CFOA)` to the `swarm-based` group.
 + Fix `ParameterGrid` indexing on NumPy 2 and match the iteration order (#287).
 + Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
 + Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
