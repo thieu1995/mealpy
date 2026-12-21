@@ -65,9 +65,7 @@ class OriginalSRSR(Optimizer):
         target_move = 0
         return Agent(solution=solution, mu=mu, sigma=sigma, solution_new=x_new, target_move=target_move)
 
-    def generate_agent(self, solution: np.ndarray = None) -> Agent:
-        agent = self.generate_empty_agent(solution)
-        agent.target = self.get_target(agent.solution)
+    def _finalize_agent(self, agent: Agent) -> Agent:
         agent.target_new = agent.target.copy()
         return agent
 

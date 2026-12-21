@@ -745,9 +745,7 @@ class CL_PSO(Optimizer):
         local_pos = solution.copy()
         return Agent(solution=solution, velocity=velocity, local_solution=local_pos)
 
-    def generate_agent(self, solution: np.ndarray = None) -> Agent:
-        agent = self.generate_empty_agent(solution)
-        agent.target = self.get_target(agent.solution)
+    def _finalize_agent(self, agent: Agent) -> Agent:
         agent.local_target = agent.target.copy()
         return agent
 

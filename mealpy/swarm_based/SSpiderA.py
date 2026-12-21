@@ -98,15 +98,7 @@ class DevSSpiderA(Optimizer):
         mask = np.zeros(self.problem.n_dims)
         return Agent(solution=solution, target_solution=target_solution, local_vector=local_vector, mask=mask)
 
-    def generate_agent(self, solution: np.ndarray = None) -> Agent:
-        """
-        Generate new agent with full information
-
-        Args:
-            solution (np.ndarray): The solution
-        """
-        agent = self.generate_empty_agent(solution)
-        agent.target = self.get_target(agent.solution)
+    def _finalize_agent(self, agent: Agent) -> Agent:
         agent.intensity = np.log(1. / (np.abs(agent.target.fitness) + self.EPSILON) + 1)
         return agent
 

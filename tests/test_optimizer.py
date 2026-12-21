@@ -4,7 +4,7 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import Problem, Optimizer, FloatVar, PSO, Termination
+from mealpy import Problem, Optimizer, FloatVar, PSO, SLO, Termination
 import numpy as np
 import pytest
 
@@ -93,6 +93,50 @@ def test_generate_population(model):
     assert type(pop) is list
     assert len(pop) == n_agent
     assert len(agent.solution) == model.problem.n_dims
+
+
+def _sphere(solution):
+    return np.sum(solution ** 2)
+
+
+def _population_model(optimizer, mode):
+    problem = {
+        "obj_func": _sphere,
+        "bounds": FloatVar(lb=(-10.0,) * 5, ub=(10.0,) * 5),
+        "log_to": None,
+    }
+    model = optimizer(epoch=1, pop_size=20)
+    model.check_problem(problem, seed=1)
+    model.mode, model.n_workers = mode, 2
+    model.initialize_variables()
+    return model
+
+
+@pytest.mark.parametrize("mode", ["swarm", "thread", "process"])
+def test_generate_population_matches_seeded_single_mode(mode):
+    model = _population_model(PSO.CL_PSO, mode)
+    reference = _population_model(PSO.CL_PSO, "single")
+    for size in (20, 5):
+        before = model.nfe_counter
+        pop = model.generate_population(size)
+        expected = reference.generate_population(size)
+        assert model.nfe_counter - before == size
+        assert len({a.solution.tobytes() for a in pop}) == size
+        for agent, original in zip(pop, expected):
+            np.testing.assert_array_equal(agent.solution, original.solution)
+            np.testing.assert_array_equal(agent.velocity, original.velocity)
+            assert agent.target.fitness == pytest.approx(_sphere(agent.solution))
+            assert agent.local_target.fitness == agent.target.fitness
+            assert agent.local_target is not agent.target
+
+
+def test_generate_population_counts_extra_evaluations():
+    model = _population_model(SLO.ModifiedSLO, "thread")
+    pop = model.generate_population()
+    assert model.nfe_counter == 2 * len(pop)
+    for agent in pop:
+        assert agent.target.fitness == pytest.approx(_sphere(agent.solution))
+        assert agent.local_target.fitness == pytest.approx(_sphere(agent.local_solution))
 
 
 def test_update_target_for_population(model):

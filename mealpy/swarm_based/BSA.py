@@ -101,9 +101,7 @@ class OriginalBSA(Optimizer):
         local_position = solution.copy()
         return Agent(solution=solution, local_solution=local_position)
 
-    def generate_agent(self, solution: np.ndarray = None) -> Agent:
-        agent = self.generate_empty_agent(solution)
-        agent.target = self.get_target(agent.solution)
+    def _finalize_agent(self, agent: Agent) -> Agent:
         agent.local_target = agent.target.copy()
         return agent
 

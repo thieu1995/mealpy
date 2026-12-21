@@ -150,9 +150,8 @@ class ModifiedSLO(Optimizer):
         local_pos = self.correct_solution(local_pos)
         return Agent(solution=solution, local_solution=local_pos)
 
-    def generate_agent(self, solution: np.ndarray = None) -> Agent:
-        agent = self.generate_empty_agent(solution)
-        target = self.get_target(agent.solution)
+    def _finalize_agent(self, agent: Agent) -> Agent:
+        target = agent.target
         local_target = self.get_target(agent.local_solution)
         if self.compare_target(target, local_target, self.problem.minmax):
             t1 = agent.local_solution.copy()

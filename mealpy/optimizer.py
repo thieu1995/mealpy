@@ -333,6 +333,10 @@ class Optimizer:
         """
         agent = self.generate_empty_agent(solution)
         agent.target = self.get_target(agent.solution)
+        return self._finalize_agent(agent)
+
+    def _finalize_agent(self, agent: Agent) -> Agent:
+        """Initialize optimizer-specific state once a new agent has a target."""
         return agent
 
     def generate_population(self, pop_size: int = None) -> List[Agent]:
@@ -345,22 +349,14 @@ class Optimizer:
         """
         if pop_size is None:
             pop_size = self.pop_size
-        pop = []
-        if self.mode == "thread":
-            with parallel.ThreadPoolExecutor(self.n_workers) as executor:
-                list_executors = [executor.submit(self.generate_agent) for _ in range(pop_size)]
-                # This method yield the result everytime a thread finished their job (not by order)
-                for f in parallel.as_completed(list_executors):
-                    pop.append(f.result())
-        elif self.mode == "process":
-            with parallel.ProcessPoolExecutor(self.n_workers) as executor:
-                list_executors = [executor.submit(self.generate_agent) for _ in range(pop_size)]
-                # This method yield the result everytime a cpu finished their job (not by order).
-                for f in parallel.as_completed(list_executors):
-                    pop.append(f.result())
-        else:
-            pop = [self.generate_agent() for _ in range(0, pop_size)]
-        return pop
+        # Keep custom generate_agent implementations on their own initialization path.
+        if self.mode not in self.PARALLEL_MODES or type(self).generate_agent is not Optimizer.generate_agent:
+            return [self.generate_agent() for _ in range(pop_size)]
+
+        # Advance both the problem and optimizer RNGs in the parent, in population order.
+        pop = [self.generate_empty_agent() for _ in range(pop_size)]
+        pop = self.update_target_for_population(pop)
+        return [self._finalize_agent(agent) for agent in pop]
 
     def amend_solution(self, solution: np.ndarray) -> np.ndarray:
         """
