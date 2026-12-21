@@ -95,6 +95,8 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Add `Cultural History Optimization Algorithm (CHOA)` to the `human-based` group.
 + Fix `ParameterGrid` indexing on NumPy 2 and match the iteration order (#287).
 + Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
++ Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
++ Fix `OriginalDOA` exploitation for one-dimensional problems.
 + Update docs, examples, and tests.
 
 

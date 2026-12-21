@@ -132,9 +132,10 @@ class OriginalDOA(Optimizer):
         else:   # Exploitation phase (last 10% of iterations)
             # Update population
             pop_new = []
+            k_min = min(2, self.problem.n_dims)
+            k_max = max(k_min, int(np.ceil(self.problem.n_dims / 3)))
             for idx in range(self.pop_size):
-                km = max(2, int(np.ceil(self.problem.n_dims / 3)))
-                k = self.generator.integers(2, km + 1)
+                k = self.generator.integers(k_min, k_max + 1)
                 in_indices = self.generator.choice(self.problem.n_dims, size=k, replace=False)
                 pos_new = self.g_best.solution.copy()
                 for jdx in in_indices:
