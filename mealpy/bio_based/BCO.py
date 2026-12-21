@@ -23,7 +23,7 @@ class OriginalBCO(Optimizer):
     c_max : float
         Maximum chemotaxis step size, in range (c_min, 10.0). Default is 0.2.
     n_chemotaxis : int
-        Nonlinear parameter for chemotaxis step, in range (1, 5). Default is 1.
+        Exponent for the chemotaxis step size, in range [1, 4]. Default is 1.
     max_swim_steps : int
         Maximum swimming steps, in range (2, 10). Default is 4.
     migration_prob : float
@@ -68,7 +68,7 @@ class OriginalBCO(Optimizer):
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
         self.c_min = self.validator.check_float("c_min", c_min, (0., 1.0))
         self.c_max = self.validator.check_float("c_max", c_max, (c_min, 10.0))
-        self.n_chemotaxis = self.validator.check_int("n_chemotaxis", n_chemotaxis, (1, 5))
+        self.n_chemotaxis = self.validator.check_int("n_chemotaxis", n_chemotaxis, [1, 4])
         self.max_swim_steps = self.validator.check_int("max_swim_steps", max_swim_steps, (2, 10))
         self.migration_prob = self.validator.check_float("migration_prob", migration_prob, (0., 1.0))
         self.set_parameters(["epoch", "pop_size", "c_min", "c_max", "n_chemotaxis", "max_swim_steps", "migration_prob"])
@@ -116,7 +116,7 @@ class OriginalBCO(Optimizer):
                 # Continue swimming without turbulence
                 pos_new = self.pop[idx].solution + step * step_direction
                 agent_new.solution = self.correct_solution(pos_new)
-                agent_new.target = self.get_target(pos_new)
+                agent_new.target = self.get_target(agent_new.solution)
                 m += 1
 
         # 2. Interactive Exchange
@@ -149,7 +149,8 @@ class OriginalBCO(Optimizer):
 
         # 3. Reproduction and Elimination (Every 10 epochs)
         if epoch % 10 == 0:
-            self.pop, _ = self.get_sorted_population(self.pop, self.problem.minmax)
+            self.pop, indices = self.get_sorted_population(self.pop, self.problem.minmax)
+            self.pop_local = [self.pop_local[idx] for idx in indices]
             half_pop = self.pop_size // 2
 
             # The healthier half reproduces, replacing the unhealthier half
