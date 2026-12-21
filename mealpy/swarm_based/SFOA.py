@@ -137,7 +137,7 @@ class OriginalSFOA(Optimizer):
                 r1 = self.generator.normal()
                 r2 = self.generator.normal()
                 s = (20.0 * r1 + 20.0 * r2)
-                ratio = min((self.nfe_counter - 1) / (self.epoch * self.pop_size), 1.0)
+                ratio = min(self.nfe_counter / (self.epoch * self.pop_size), 1.0)
                 if s < 20.0:
                     # --------------------------------------------------
                     # Breeding and feeding stage -- Eqs. (5)-(8)

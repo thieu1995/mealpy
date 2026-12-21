@@ -184,7 +184,7 @@ class OriginalFNO(Optimizer):
             # ----------------------------------------------------------
             # Eq. (4): dynamic exploration/exploitation coefficient.
             # ----------------------------------------------------------
-            alpha = np.sqrt(max(0.0, 1.0 - (self.nfe_counter - 1.) / (self.epoch * self.pop_size)))
+            alpha = np.sqrt(max(0.0, 1.0 - self.nfe_counter / (self.epoch * self.pop_size)))
             # ----------------------------------------------------------
             # Eq. (5): Dynamic Focus Strategy.
             # Algorithm 1 and the official implementation use the absolute value of U(mu-alpha, mu+alpha).

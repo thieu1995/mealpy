@@ -4,7 +4,7 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import Problem, Optimizer, FloatVar
+from mealpy import Problem, Optimizer, FloatVar, PSO, Termination
 import numpy as np
 import pytest
 
@@ -36,6 +36,38 @@ def test_correct_solution(model):
     pos = model.correct_solution(pos)
     out = np.clip(pos, model.problem.lb, model.problem.ub)
     assert np.all(pos == out)
+
+
+def test_nfe_counter_starts_at_zero():
+    assert Optimizer().nfe_counter == 0
+
+
+def test_nfe_counter_counts_only_current_solve():
+    calls = 0
+
+    def sphere(solution):
+        nonlocal calls
+        calls += 1
+        return np.sum(solution ** 2)
+
+    problem = {
+        "obj_func": sphere,
+        "bounds": FloatVar(lb=(-10.0,) * 5, ub=(10.0,) * 5),
+        "log_to": None,
+    }
+    optimizer = PSO.OriginalPSO(epoch=5, pop_size=20)
+    # Reuse the optimizer across runs with and without a stopping criterion.
+    runs = [
+        (None, 120),
+        (None, 120),
+        ({"max_epoch": 5}, 120),
+        (Termination(max_fe=60), 60),
+        (None, 120),
+    ]
+    for termination, expected in runs:
+        calls = 0
+        optimizer.solve(problem, termination=termination, seed=42)
+        assert optimizer.nfe_counter == calls == expected
 
 
 def test_get_target(model):
