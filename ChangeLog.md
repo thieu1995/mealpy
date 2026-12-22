@@ -145,6 +145,8 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + **For custom optimizers**, keep hyperparameters in `__init__()` and reset run-specific values in `initialize_variables()`.
     This hook runs before MEALPY checks `starting_solutions`. For state that depends on the initial population,
     override `initialization()` and call `super().initialization()` before reading `self.pop`.
++ Fix `OriginalPSS` sampling. Latin hypercube sampling now uses the generator seeded by `solve(seed=...)`.
+  Monte Carlo sampling now returns the requested population size and number of dimensions.
 + Update docs, examples, and tests.
 
 

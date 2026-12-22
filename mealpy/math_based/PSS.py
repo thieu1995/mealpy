@@ -74,12 +74,13 @@ class OriginalPSS(Optimizer):
         self.new_solution = True
 
     def create_population(self, pop_size=None):
+        if pop_size is None:
+            pop_size = self.pop_size
         if self.sampling_method == "MC":
-            pop = self.generator.random(self.pop_size, self.problem.n_dims)
-        else:       # Default: "LHS"
-            sampler = qmc.LatinHypercube(d=self.problem.n_dims)
-            pop = sampler.random(n=pop_size)
-        return pop
+            return self.generator.random((pop_size, self.problem.n_dims))
+        # Use the run's generator so each batch is distinct and reproducible.
+        sampler = qmc.LatinHypercube(d=self.problem.n_dims, seed=self.generator)
+        return sampler.random(n=pop_size)
 
     def initialization(self):
         lb_pop = np.repeat(np.reshape(self.problem.lb, (1, -1)), self.pop_size, axis=0)
