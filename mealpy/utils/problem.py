@@ -5,6 +5,7 @@
 # --------------------------------------------------%
 
 import numbers
+from copy import deepcopy
 import numpy as np
 from typing import Union, List, Tuple, Dict
 from mealpy.utils.space import (BaseVar, IntegerVar, FloatVar, StringVar, BinaryVar, BoolVar,
@@ -62,26 +63,29 @@ class Problem:
 
     def set_bounds(self, bounds):
         if isinstance(bounds, BaseVar):
-            bounds.seed = self.seed
-            self._bounds = [bounds, ]
-        elif type(bounds) in self.SUPPORTED_ARRAYS:
-            self._bounds = []
-            for bound in bounds:
-                if isinstance(bound, BaseVar):
-                    bound.seed = self.seed
-                else:
-                    raise ValueError(f"Invalid bounds. All variables in bounds should be an instance of {self.SUPPORTED_VARS}")
-                self._bounds.append(bound)
-        else:
+            bounds = [bounds]
+        elif type(bounds) not in self.SUPPORTED_ARRAYS:
             raise TypeError(f"Invalid bounds. It should be type of {self.SUPPORTED_ARRAYS} or an instance of {self.SUPPORTED_VARS}")
+        if not all(isinstance(bound, BaseVar) for bound in bounds):
+            raise ValueError(f"Invalid bounds. All variables in bounds should be an instance of {self.SUPPORTED_VARS}")
+        # Each occurrence needs its own generator, even when the caller reuses a variable.
+        self._bounds = [deepcopy(bound) for bound in bounds]
         self.lb = np.concatenate([bound.lb for bound in self._bounds])
         self.ub = np.concatenate([bound.ub for bound in self._bounds])
         self.n_dims = len(self.lb)
+        self._seed_bounds()
 
     def set_seed(self, seed: int = None) -> None:
         self.seed = seed
-        for idx in range(len(self._bounds)):
-            self._bounds[idx].seed = seed
+        self._seed_bounds()
+
+    def _seed_bounds(self):
+        # Preserve the original first variable's stream. Child 0 belongs to the optimizer.
+        streams = np.random.SeedSequence(self.seed).spawn(len(self._bounds))
+        self._optimizer_seed = streams[0]
+        self._bounds[0].seed = self.seed
+        for bound, stream in zip(self._bounds[1:], streams[1:]):
+            bound.seed = None if self.seed is None else int(stream.generate_state(1, dtype=np.uint64)[0])
 
     def obj_func(self, x: np.ndarray) -> Union[List, Tuple, np.ndarray, int, float]:
         """Objective function

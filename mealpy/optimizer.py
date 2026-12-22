@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from copy import copy, deepcopy
+from copy import copy
 from typing import List, Union, Tuple, Dict, ClassVar
 import inspect
 import random
@@ -190,14 +190,10 @@ class Optimizer:
             problem.set_seed(seed)
             self.problem = problem
         elif type(problem) == dict:
-            # Problem.set_bounds seeds each variable. Only the bounds need a deep copy.
-            settings = dict(problem, seed=seed)
-            if "bounds" in settings:
-                settings["bounds"] = deepcopy(settings["bounds"])
-            self.problem = Problem(**settings)
+            self.problem = Problem(**dict(problem, seed=seed))
         else:
             raise ValueError("problem needs to be a dict or an instance of Problem class.")
-        self.generator = np.random.default_rng(seed)
+        self.generator = np.random.default_rng(self.problem._optimizer_seed)
         self.rng = random.Random(seed)  # local RNG for random module
         self.logger = Logger(self.problem.log_to, log_file=self.problem.log_file).create_logger(name=f"{self.__module__}.{self.__class__.__name__}")
         self.logger.info(self)

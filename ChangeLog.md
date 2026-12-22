@@ -147,6 +147,11 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     override `initialization()` and call `super().initialization()` before reading `self.pop`.
 + Fix `OriginalPSS` sampling. Latin hypercube sampling now uses the generator seeded by `solve(seed=...)`.
   Monte Carlo sampling now returns the requested population size and number of dimensions.
++ Fix seeded runs of `DE.JADE`, `SHADE.DevSHADE`, `SHADE.DevL_SHADE` (including the deprecated `SHADE.L_SHADE` alias)
+  and `LSHADEcnEpSin.OriginalLSHADEcnEpSin`. Their SciPy draws now use the optimizer's generator and leave NumPy's global state untouched.
++ Give the optimizer and each variable in `Problem.bounds` separate random streams. Variables with identical limits no longer
+  repeat the same draws. Reusing the same seed and ordered bounds reproduces the streams, including after `Problem.set_seed()`.
+  The first variable retains its previous stream, but seeded optimization results can differ from earlier versions.
 + Update docs, examples, and tests.
 
 
