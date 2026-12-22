@@ -95,11 +95,21 @@ class OriginalMDE(Optimizer):
         """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
-        self.pop_size = self.validator.check_int("pop_size", pop_size, [9, 10000])
-        if self.pop_size % 3 != 0:
-            raise ValueError(f"'pop_size' must be a multiple of 3 (|A| = 3N in the paper), but got {self.pop_size}.")
+        self.pop_size = self._validate_pop_size(pop_size)
         self.set_parameters(["epoch", "pop_size"])
         self.sort_flag = False
+
+    def _validate_pop_size(self, value: int) -> int:
+        size = self.validator.check_int("pop_size", value, [9, 10000])
+        if size != value or size % 3 != 0:
+            raise ValueError(f"'pop_size' must be an integer multiple of 3 (|A| = 3N), but got {value}.")
+        return size
+
+    def set_parameters(self, parameters) -> None:
+        """Validate the population size before applying any updates from Tuner or the caller."""
+        if isinstance(parameters, dict) and "pop_size" in parameters:
+            parameters = {**parameters, "pop_size": self._validate_pop_size(parameters["pop_size"])}
+        super().set_parameters(parameters)
 
     def initialize_variables(self):
         self.n_sub = self.pop_size // 3

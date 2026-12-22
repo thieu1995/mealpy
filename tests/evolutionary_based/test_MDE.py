@@ -3,7 +3,7 @@
 # Github: https://github.com/Aekarkinli
 # ------------------------------------------%
 
-from mealpy import FloatVar, MDE, Optimizer, get_optimizer_by_name
+from mealpy import FloatVar, MDE, Optimizer, Tuner, get_optimizer_by_name
 import numpy as np
 import pytest
 
@@ -219,7 +219,37 @@ def test_MDE_registered():
 
 
 @pytest.mark.parametrize("cls", MODELS)
-@pytest.mark.parametrize("pop_size", [5, 6, 8, 10, 31])
+@pytest.mark.parametrize("pop_size", [5, 6, 8, 9.5, 10, 31, 10002])
 def test_MDE_invalid_pop_size(cls, pop_size):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="pop_size"):
         cls(epoch=10, pop_size=pop_size)
+
+
+@pytest.mark.parametrize("cls", MODELS)
+@pytest.mark.parametrize("pop_size", [6, 9.5, 10, 10002])
+def test_MDE_rejects_invalid_parameter_update(cls, pop_size):
+    model = cls(epoch=1, pop_size=9)
+    with pytest.raises(ValueError, match="pop_size"):
+        model.set_parameters({"epoch": 2, "pop_size": pop_size})
+    assert (model.epoch, model.pop_size) == (1, 9)
+    assert model.get_parameters() == {"epoch": 1, "pop_size": 9}
+
+
+@pytest.mark.parametrize("cls", MODELS)
+def test_MDE_tuner_rejects_invalid_size_before_evaluation(problem, cls):
+    def unexpected_evaluation(solution):
+        pytest.fail("Invalid population size reached the objective function")
+
+    tuner = Tuner(cls(epoch=1, pop_size=9), {"pop_size": [10]})
+    with pytest.raises(ValueError, match="pop_size"):
+        tuner.execute(dict(problem, obj_func=unexpected_evaluation), verbose=False)
+
+
+@pytest.mark.parametrize("cls", MODELS)
+def test_MDE_tuner_updates_population_size(problem, cls):
+    model = cls(epoch=1, pop_size=9)
+    tuner = Tuner(model, {"pop_size": [12, 30]})
+    tuner.execute(problem.copy(), verbose=False)
+    assert len(model.pop) == model.pop_size == 30
+    assert model.n_sub == 10
+    assert tuner.best_algorithm.pop_size in (12, 30)
