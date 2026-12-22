@@ -125,6 +125,16 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + A successful nonempty dictionary update to `set_parameters()` keeps the optimizer's identity and resets its run state,
     including the population, history and evaluation count. A failed update leaves the optimizer unchanged.
   + Custom optimizers should register tunable constructor arguments with `set_parameters([...])` and validate them in `__init__()`.
++ Preserve names assigned through `optimizer.name` when `set_parameters()`, `Tuner` or `Multitask` rebuilds an optimizer.
+  This keeps separately named configurations of the same algorithm in distinct result files.
++ Fix state leaking between `Multitask` trials and problems.
+  + Each trial starts from the optimizer's constructor settings, including updates made through `set_parameters()`.
+    The supplied optimizer keeps its original state. Use the exported files for fitness and convergence results.
+  + Sequential trials now leave the caller's problem dictionary, seed and bounds unchanged and use independent stopping criteria.
+  + `n_jobs=1` runs sequentially, as documented.
+  + `modes` and `terminations` accept one setting for all runs, one per optimizer, one per problem, or one per pair.
+    For pairwise settings, pass a matrix with one row per optimizer or a flat list in row order.
+    When the counts match, a flat list of that length applies per optimizer.
 + Update docs, examples, and tests.
 
 

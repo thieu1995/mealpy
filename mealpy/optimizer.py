@@ -96,14 +96,18 @@ class Optimizer:
             for idx, name in enumerate(names[:len(args)]):
                 if name in parameters:
                     args[idx] = kwargs.pop(name)
-        return type(self)(*args, **kwargs)
+        updated = type(self)(*args, **kwargs)
+        # Users may rename an optimizer after construction to label their experiments.
+        if "name" not in parameters:
+            updated.name = self.name
+        return updated
 
     def set_parameters(self, parameters: Union[List, Tuple, Dict]) -> None:
         """
         Register parameter names (list or tuple) or apply a dictionary of updates.
 
         A nonempty update runs the constructor with the combined settings. On success
-        the optimizer keeps its identity but starts with fresh state, including any
+        the optimizer keeps its identity and name but starts with fresh state, including any
         derived attributes. If validation fails the existing optimizer is unchanged.
         """
         if isinstance(parameters, (list, tuple)):

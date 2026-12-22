@@ -8,10 +8,11 @@ from typing import Union, List, Tuple
 import pandas as pd
 from pathlib import Path
 from mealpy.optimizer import Optimizer
+from mealpy.utils.problem import Problem
 from mealpy.utils.validator import Validator
 from functools import partial
 import concurrent.futures as parallel
-from copy import deepcopy
+from copy import copy, deepcopy
 import os
 
 
@@ -23,7 +24,7 @@ class Multitask:
     Additionally, it allows for exporting results in various formats such as Pandas DataFrame, JSON, and CSV.
 
     Args:
-        algorithms (list, tuple): List of algorithms to run
+        algorithms (list, tuple): Optimizer templates. Each trial starts from a fresh optimizer.
         problems (list, tuple): List of problems to run
         terminations (list, tuple): List of terminations to apply on algorithm/problem
         modes (list, tuple): List of modes to apply on algorithm/problem
@@ -95,22 +96,32 @@ class Multitask:
         self.n_workers = n_workers
 
     def check_input(self, name=None, values=None, kind=None):
+        """Expand settings into one row per optimizer and one column per problem.
+
+        A flat list matching both counts is interpreted per optimizer. Use an
+        explicit matrix to specify the settings per problem in that case.
+        """
         if values is None:
             return None
-        elif type(values) in (list, tuple):
-            if len(values) == 1:
-                values_final = [[deepcopy(values[0]) for _ in range(0, self.m_problems)] for _ in range(0, self.n_algorithms)]
-            elif len(values) == self.n_algorithms:
-                values_final = [deepcopy(values[idx] for _ in range(0, self.m_problems)) for idx in range(0, self.n_algorithms)]
-            elif len(values) == self.m_problems:
-                values_final = [deepcopy(values) for _ in range(0, self.n_algorithms)]
-            elif len(values) == (self.n_algorithms * self.m_problems):
-                values_final = values
-            else:
-                raise ValueError(f"{name} should be list of {kind} instances with size (1) or (n) or (m) or (n*m), n: #algorithms, m: #problems.")
-            return values_final
-        else:
+        if not isinstance(values, (list, tuple)):
             raise ValueError(f"{name} should be list of {kind} instances.")
+
+        n, m = self.n_algorithms, self.m_problems
+        if any(isinstance(value, (list, tuple)) for value in values):
+            if len(values) != n or not all(isinstance(row, (list, tuple)) and len(row) == m for row in values):
+                raise ValueError(f"{name} should have {n} rows of {m} settings.")
+            rows = values
+        elif len(values) == 1:
+            rows = [values * m] * n
+        elif len(values) == n:
+            rows = [[value] * m for value in values]
+        elif len(values) == m:
+            rows = [values] * n
+        elif len(values) == n * m:
+            rows = [values[i:i + m] for i in range(0, n * m, m)]
+        else:
+            raise ValueError(f"{name} should contain 1, {n}, {m} or {n * m} settings.")
+        return [[deepcopy(value) for value in row] for row in rows]
 
     def __set_keyword_arguments(self, kwargs):
         for key, value in kwargs.items():
@@ -128,14 +139,39 @@ class Multitask:
     def export_to_csv(result: pd.DataFrame, save_path: str):
         result.to_csv(f"{save_path}.csv", header=True, index=False)
 
-    def __run__(self, id_trial, optimizer, problem, termination=None, mode="single"):
-        g_best = optimizer.solve(problem, mode=mode, termination=termination, n_workers=self.n_workers)
+    @staticmethod
+    def _copy_problem(problem):
+        # solve() sets the seed on the problem and its bounds. Keep objective
+        # functions and potentially large user data shared in sequential runs.
+        if isinstance(problem, dict):
+            problem = problem.copy()
+            problem["bounds"] = deepcopy(problem["bounds"])
+        elif isinstance(problem, Problem):
+            problem = copy(problem)
+            problem.set_bounds(deepcopy(problem.bounds))
+        return problem
+
+    @staticmethod
+    def __run__(id_trial, optimizer, problem, termination=None, mode="single", n_workers=None):
+        g_best = optimizer.solve(problem, mode=mode, termination=termination, n_workers=n_workers)
         return {
             "id_trial": id_trial,
             "best_fitness": g_best.target.fitness,
             "convergence": optimizer.history.list_global_best_fit,
             "problem_name": optimizer.problem.get_name()
         }
+
+    def _run_trials(self, optimizer, problem, termination, mode, n_trials, n_processors):
+        run = partial(self.__run__, mode=mode, n_workers=self.n_workers)
+        trials = range(1, n_trials + 1)
+        if n_processors is None:
+            for idx in trials:
+                yield run(idx, optimizer._new_with_parameters({}), self._copy_problem(problem), deepcopy(termination))
+        else:
+            # Each process task gets its own serialized copy of the clean inputs.
+            run = partial(run, optimizer=optimizer._new_with_parameters({}), problem=problem, termination=termination)
+            with parallel.ProcessPoolExecutor(n_processors) as executor:
+                yield from executor.map(run, trials)
 
     def execute(self, n_trials: int = 2, n_jobs: int = None, save_path: str = "history",
                 save_as: str = "csv", save_convergence: bool = False, verbose: bool = False) -> None:
@@ -173,7 +209,7 @@ class Multitask:
         """
         n_trials = self.validator.check_int("n_trials", n_trials, [1, 100000])
         n_processors = None
-        if (n_jobs is not None) and (n_jobs >= 1):
+        if n_jobs is not None and n_jobs > 1:
             n_processors = self.validator.check_int("n_jobs", n_jobs, [2, min(61, os.cpu_count() - 1)])
 
         ## Get export function
@@ -182,7 +218,7 @@ class Multitask:
 
         for id_optimizer, optimizer in enumerate(self.algorithms):
             if not isinstance(optimizer, Optimizer):
-                print(f"Model: {id_optimizer+1} is not an instance of Optimizer class.")
+                print(f"Model: {id_optimizer + 1} is not an instance of Optimizer class.")
                 continue
 
             ## Check parent directories
@@ -203,23 +239,11 @@ class Multitask:
 
                 convergence_trials = {}
                 best_fit_trials = []
-                trial_list = list(range(1, n_trials+1))
-
-                if n_processors is not None:
-                    with parallel.ProcessPoolExecutor(n_processors) as executor:
-                        list_results = executor.map(partial(self.__run__, optimizer=optimizer, problem=problem, termination=term, mode=mode), trial_list)
-                        for result in list_results:
-                            convergence_trials[f"trial_{result['id_trial']}"] = result['convergence']
-                            best_fit_trials.append(result['best_fitness'])
-                            if verbose:
-                                print(f"Solving problem: {result['problem_name']} using algorithm: {optimizer.get_name()}, on the: {result['id_trial']} trial")
-                else:
-                    for idx in trial_list:
-                        result = self.__run__(idx, optimizer, problem, termination=term, mode=mode)
-                        convergence_trials[f"trial_{result['id_trial']}"] = result['convergence']
-                        best_fit_trials.append(result['best_fitness'])
-                        if verbose:
-                            print(f"Solving problem: {result['problem_name']} using algorithm: {optimizer.get_name()}, on the: {result['id_trial']} trial")
+                for result in self._run_trials(optimizer, problem, term, mode, n_trials, n_processors):
+                    convergence_trials[f"trial_{result['id_trial']}"] = result['convergence']
+                    best_fit_trials.append(result['best_fitness'])
+                    if verbose:
+                        print(f"Solving problem: {result['problem_name']} using algorithm: {optimizer.get_name()}, on the: {result['id_trial']} trial")
 
                 best_fit_optimizer_results[result['problem_name']] = best_fit_trials
                 if save_convergence:

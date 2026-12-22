@@ -47,6 +47,15 @@ def test_set_parameters_validates_combined_updates_before_replacing_state():
     np.testing.assert_array_equal(model.mr, expected.mr)
 
 
+def test_set_parameters_preserves_name_assigned_after_construction():
+    model = BBO.OriginalBBO(1, 10, name="original")
+    model.name = "experiment"
+    model.set_parameters({"pop_size": 12})
+    model.set_parameters({"epoch": 2})
+    assert model.get_name() == "experiment"
+    assert model._new_with_parameters({}).get_name() == "experiment"
+
+
 def test_set_parameters_preserves_raw_population_size():
     model = PO.OriginalPO(2, 5)
     model.set_parameters({"epoch": 3})
