@@ -105,12 +105,6 @@ class OriginalMDE(Optimizer):
             raise ValueError(f"'pop_size' must be an integer multiple of 3 (|A| = 3N), but got {value}.")
         return size
 
-    def set_parameters(self, parameters) -> None:
-        """Validate the population size before applying any updates from Tuner or the caller."""
-        if isinstance(parameters, dict) and "pop_size" in parameters:
-            parameters = {**parameters, "pop_size": self._validate_pop_size(parameters["pop_size"])}
-        super().set_parameters(parameters)
-
     def initialize_variables(self):
         self.n_sub = self.pop_size // 3
         self.noise = np.zeros((self.n_sub, self.problem.n_dims))

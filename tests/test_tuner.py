@@ -4,9 +4,10 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import FloatVar, WOA, Tuner
+from mealpy import BBO, CEM, COA, CompSO, DE, HO, MDE, PO, PSO, FloatVar, Problem, WOA, Tuner
 from mealpy.tuner import ParameterGrid
 import numpy as np
+import os
 import pytest
 
 
@@ -38,6 +39,77 @@ def test_amend_position(model, problem):
     tuner = Tuner(model, para_grids)
     tuner.execute(problem)
     tuner.resolve()
+
+
+@pytest.mark.parametrize("cls, update", [
+    (HO.OriginalHO, {"pop_size": 11}),
+    (CompSO.OriginalCompSO, {"pop_size": 11}),
+    (MDE.OriginalMDE, {"epoch": 0}),
+    (MDE.DevMDE, {"epoch": 0}),
+    (CEM.OriginalCEM, {"pop_size": 10}),  # Default n_best=20 exceeds half the new size.
+    (PSO.OriginalPSO, {"w": 1.5}),
+    (DE.OriginalDE, {"cr": 1.5}),
+    (WOA.OriginalWOA, {"unknown": 1}),
+])
+def test_invalid_updates_fail_before_evaluation(problem, cls, update):
+    def unexpected_evaluation(solution):
+        pytest.fail("The objective should not run with an invalid configuration")
+
+    model = cls(epoch=1)
+    original = model.get_parameters().copy()
+    with pytest.raises(ValueError) as direct:
+        model.set_parameters(update)
+    tuner = Tuner(model, {key: [value] for key, value in update.items()})
+    with pytest.raises(ValueError) as tuned:
+        tuner.execute(dict(problem, obj_func=unexpected_evaluation), verbose=False)
+    assert str(tuned.value) == str(direct.value)
+    assert model.get_parameters() == original
+
+
+@pytest.mark.parametrize("cls", [BBO.OriginalBBO, BBO.DevBBO, COA.OriginalCOA])
+def test_tuner_rebuilds_state_for_trials_and_resolve(problem, cls):
+    model = cls(epoch=1, pop_size=10, name="custom")
+    tuner = Tuner(model, {"pop_size": [20]})
+    tuner.execute(problem, n_trials=2, verbose=False)
+    assert model.pop_size == 10 and model.pop is None
+    assert len(tuner.algorithm.pop) == 20
+    trial = tuner.algorithm
+    best = tuner.best_algorithm
+    assert best.pop_size == 20 and best.get_name() == "custom"
+    assert best.pop is None and tuner.algorithm is trial
+    tuner.resolve()
+    assert tuner.algorithm is not trial
+    assert len(tuner.algorithm.pop) == 20
+    assert tuner.algorithm.nfe_counter == trial.nfe_counter
+
+
+def test_tuner_isolates_trials_and_preserves_partial_grid_inputs(problem):
+    instances = []
+
+    class TrackedPO(PO.OriginalPO):
+        def before_main_loop(self):
+            instances.append(self)
+            super().before_main_loop()
+
+    model = TrackedPO(1, 5)
+    tuner = Tuner(model, {"epoch": [1, 2]})
+    tuner.execute(problem, n_trials=2, verbose=False)
+    assert [m.epoch for m in instances] == [1, 1, 2, 2]
+    assert len({id(m) for m in instances}) == 4
+    assert all(m.pop_n == 5 and len(m.pop) == 25 for m in instances)
+    assert tuner.best_algorithm.pop_size == 25
+    assert model.pop is None
+
+
+@pytest.mark.skipif((os.cpu_count() or 1) < 3, reason="Tuner requires one additional CPU for the parent")
+def test_tuner_parallel_trials_rebuild_state():
+    objective = Problem(bounds=FloatVar(lb=[-2.] * 3, ub=[2.] * 3), obj_func=np.sum, minmax="max", log_to=None)
+    model = BBO.OriginalBBO(epoch=1, pop_size=10)
+    tuner = Tuner(model, {"pop_size": [20]})
+    tuner.execute(objective, n_trials=2, n_jobs=2, verbose=False)
+    assert len(tuner.df_loss) == 2
+    assert len(tuner.best_algorithm.mu) == 20
+    assert model.pop_size == 10
 
 
 @pytest.mark.parametrize("para_grids",

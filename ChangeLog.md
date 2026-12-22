@@ -117,6 +117,14 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + Override `generate_population()` only if your algorithm requires a custom population initialization strategy.
 + Run Python 3.8 and 3.9 CI jobs on Ubuntu 24.04 so GitHub Actions can install both versions.
 + Add `Multi-population based Differential Evolution (MDE)` to the `evolutionary-based` group: `OriginalMDE` follows the paper and `DevMDE` follows the author's MATLAB code.
++ Fix skipped parameter validation and stale derived values in `Tuner` and `Optimizer.set_parameters()`.
+  + Both paths apply updates to the original constructor inputs and run the optimizer's constructor again.
+    This preserves dependent defaults and validates related parameters together before evaluating the objective.
+  + `Tuner` uses the supplied optimizer as a template and starts each trial with fresh state.
+    `best_algorithm` returns a fresh optimizer with the best settings. After `resolve()`, use `tuner.algorithm` to inspect the fitted optimizer.
+  + A successful nonempty dictionary update to `set_parameters()` keeps the optimizer's identity and resets its run state,
+    including the population, history and evaluation count. A failed update leaves the optimizer unchanged.
+  + Custom optimizers should register tunable constructor arguments with `set_parameters([...])` and validate them in `__init__()`.
 + Update docs, examples, and tests.
 
 

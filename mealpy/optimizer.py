@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from typing import List, Union, Tuple, Dict, ClassVar
+import inspect
 import random
 import numpy as np
 from tqdm import tqdm
@@ -47,6 +48,13 @@ class Optimizer:
     SUPPORTED_ARRAYS = [list, tuple, np.ndarray]
     OPT_INFO: ClassVar[OptInfo | None] = None
 
+    def __new__(cls, *args, **kwargs):
+        # Capture the outermost call before subclasses transform inputs (PO) or
+        # resolve dependent defaults (SHADE). Only explicitly supplied values belong here.
+        instance = super().__new__(cls)
+        instance._init_args = args
+        instance._init_kwargs = kwargs
+        return instance
 
     def __init__(self, **kwargs):
         super(Optimizer, self).__init__()
@@ -68,32 +76,42 @@ class Optimizer:
         for key, value in kwargs.items():
             setattr(self, key, value)
 
+    def _new_with_parameters(self, parameters: Dict) -> Optimizer:
+        """Build a clean optimizer with the same constructor inputs and the given updates."""
+        if not set(parameters).issubset(self.parameters):
+            raise ValueError(f"Invalid input parameters: {set(parameters)} for {self.get_name()} optimizer. "
+                             f"Valid parameters are: {set(self.parameters)}.")
+
+        args = list(self._init_args)
+        kwargs = {**self._init_kwargs, **parameters}
+        if args:
+            # Replace a positional input in its original slot. Forwarding wrappers
+            # such as L_SHADE(*args, **kwargs) get their argument names from the parent.
+            for cls in type(self).__mro__:
+                signature = inspect.signature(cls.__init__)
+                names = [p.name for p in signature.parameters.values()
+                         if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)][1:]
+                if names:
+                    break
+            for idx, name in enumerate(names[:len(args)]):
+                if name in parameters:
+                    args[idx] = kwargs.pop(name)
+        return type(self)(*args, **kwargs)
+
     def set_parameters(self, parameters: Union[List, Tuple, Dict]) -> None:
         """
-        Set the parameters for current optimizer.
+        Register parameter names (list or tuple) or apply a dictionary of updates.
 
-        if paras is a list of parameter's name, then it will set the default value in optimizer as current parameters
-        if paras is a dict of parameter's name and value, then it will override the current parameters
-
-        Args:
-            parameters: The parameters
+        A nonempty update runs the constructor with the combined settings. On success
+        the optimizer keeps its identity but starts with fresh state, including any
+        derived attributes. If validation fails the existing optimizer is unchanged.
         """
-        if type(parameters) in (list, tuple):
+        if isinstance(parameters, (list, tuple)):
             self.params_name_ordered = tuple(parameters)
-            self.parameters = {}
-            for name in parameters:
-                self.parameters[name] = self.__dict__[name]
-
-        if type(parameters) is dict:
-            valid_para_names = set(self.parameters.keys())
-            new_para_names = set(parameters.keys())
-            if new_para_names.issubset(valid_para_names):
-                for key, value in parameters.items():
-                    setattr(self, key, value)
-                    self.parameters[key] = value
-            else:
-                raise ValueError(f"Invalid input parameters: {new_para_names} for {self.get_name()} optimizer. "
-                                 f"Valid parameters are: {valid_para_names}.")
+            self.parameters = {name: self.__dict__[name] for name in parameters}
+        elif isinstance(parameters, dict) and parameters:
+            updated = self._new_with_parameters(parameters)
+            self.__dict__ = updated.__dict__
 
     def get_parameters(self) -> Dict:
         """

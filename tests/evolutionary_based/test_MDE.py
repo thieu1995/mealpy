@@ -250,6 +250,7 @@ def test_MDE_tuner_updates_population_size(problem, cls):
     model = cls(epoch=1, pop_size=9)
     tuner = Tuner(model, {"pop_size": [12, 30]})
     tuner.execute(problem.copy(), verbose=False)
-    assert len(model.pop) == model.pop_size == 30
-    assert model.n_sub == 10
+    assert model.pop_size == 9 and model.pop is None
+    assert len(tuner.algorithm.pop) == tuner.algorithm.pop_size == 30
+    assert tuner.algorithm.n_sub == 10
     assert tuner.best_algorithm.pop_size in (12, 30)

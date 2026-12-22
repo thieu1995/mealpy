@@ -165,8 +165,9 @@ class Tuner:
 
     Parameters
     ----------
-    algorithm : Optimizer or str
-        The optimization algorithm instance to tune.
+    algorithm : Optimizer
+        Template for the search. Each trial starts from the original constructor
+        inputs plus its grid values. The supplied instance is left unchanged.
     param_grid : dict or list of dict
         Dictionary with parameter names (`str`) as keys and lists of parameter settings
         to try as values, or a list of such dictionaries.
@@ -225,9 +226,10 @@ class Tuner:
     def __init__(self, algorithm: Union[str, Optimizer] = None, param_grid: Union[Dict, List] = None, **kwargs: object) -> None:
         self.__set_keyword_arguments(kwargs)
         self.validator = Validator(log_to="console", log_file=None)
-        self.algorithm = self.validator.check_is_instance("algorithm", algorithm, Optimizer)
+        self._template = self.validator.check_is_instance("algorithm", algorithm, Optimizer)
+        self.algorithm = self._template
         self.param_grid = self.validator.check_is_instance("param_grid", param_grid, dict)
-        self.results, self._best_row, self._best_params, self._best_score, self._best_algorithm = None, None, None, None, None
+        self.results, self._best_row, self._best_params, self._best_score = None, None, None, None
 
     def __set_keyword_arguments(self, kwargs):
         for key, value in kwargs.items():
@@ -251,8 +253,8 @@ class Tuner:
 
     @property
     def best_algorithm(self):
-        self.algorithm.set_parameters(self._best_params)
-        return self.algorithm
+        """Return a fresh optimizer configured with the best grid values."""
+        return self._template._new_with_parameters(self.best_params or {})
 
     def export_results(self, save_path=None, file_name="tuning_best_fit.csv"):
         """Export results to various file type
@@ -348,10 +350,22 @@ class Tuner:
                         plt.show()
                     plt.close()
 
-    def __run__(self, id_trial, mode="single", n_workers=None, termination=None):
-        g_best = self.algorithm.solve(self.problem, mode=mode, n_workers=n_workers, termination=termination)
-        self.problem = self.algorithm.problem
-        return id_trial, g_best, self.algorithm.history.list_global_best_fit
+    @staticmethod
+    def __run__(id_trial, algorithm, problem, mode, n_workers, termination):
+        g_best = algorithm.solve(problem, mode=mode, n_workers=n_workers, termination=termination)
+        return id_trial, g_best, algorithm.history.list_global_best_fit
+
+    def _run_trials(self, params, n_cpus, mode, n_workers, termination):
+        run = partial(self.__run__, problem=self.problem, mode=mode, n_workers=n_workers, termination=termination)
+        if n_cpus is None:
+            for idx in range(self.n_trials):
+                self.algorithm = self._template._new_with_parameters(params)
+                yield run(idx, algorithm=self.algorithm)
+        else:
+            # Validate in the parent. Each process task gets its own serialized copy.
+            self.algorithm = self._template._new_with_parameters(params)
+            with parallel.ProcessPoolExecutor(n_cpus) as executor:
+                yield from executor.map(partial(run, algorithm=self.algorithm), range(self.n_trials))
 
     def __generate_dict_from_list(self, my_list):
         keys = np.arange(1, len(my_list)+1)
@@ -391,7 +405,7 @@ class Tuner:
         TypeError
             If the `problem` type is neither a dictionary nor an instance of the Problem class.
         """
-        self.problem = problem
+        self.problem = problem.copy() if isinstance(problem, dict) else problem
         self.n_trials = self.validator.check_int("n_trials", n_trials, [1, 100000])
         n_cpus = None
         if (n_jobs is not None) and (n_jobs >= 1):
@@ -402,31 +416,18 @@ class Tuner:
 
         list_params_grid = list(ParameterGrid(self.param_grid))
         trial_columns = [f"trial_{id_trial}" for id_trial in range(1, self.n_trials + 1)]
-        ascending = True if self.problem["minmax"] == "min" else False
+        minmax = self.problem.minmax if isinstance(self.problem, Problem) else self.problem.get("minmax", "min")
+        ascending = minmax == "min"
 
         best_fit_results = []
         loss_results = []
-        for id_params, params in enumerate(list_params_grid):
-
-            self.algorithm.set_parameters(params)
+        for params in list_params_grid:
             best_fit_results.append({"params": params})
-
-            trial_list = list(range(0, self.n_trials))
-            if n_cpus is not None:
-                with parallel.ProcessPoolExecutor(n_cpus) as executor:
-                    list_results = executor.map(partial(self.__run__, n_workers=n_workers, mode=mode, termination=termination), trial_list)
-                    for (idx, g_best, loss_epoch) in list_results:
-                        best_fit_results[-1][trial_columns[idx]] = g_best.target.fitness
-                        loss_results.append(self.__generate_dict_result(params, idx, loss_epoch))
-                        if verbose:
-                            print(f"Algorithm: {self.algorithm.get_name()}, with params: {params}, trial: {idx + 1}, best fitness: {g_best.target.fitness}")
-            else:
-                for idx in trial_list:
-                    idx, g_best, loss_epoch = self.__run__(idx, mode=mode, n_workers=n_workers, termination=termination)
-                    best_fit_results[-1][trial_columns[idx]] = g_best.target.fitness
-                    loss_results.append(self.__generate_dict_result(params, idx, loss_epoch))
-                    if verbose:
-                        print(f"Algorithm: {self.algorithm.get_name()}, with params: {params}, trial: {idx+1}, best fitness: {g_best.target.fitness}")
+            for idx, g_best, loss_epoch in self._run_trials(params, n_cpus, mode, n_workers, termination):
+                best_fit_results[-1][trial_columns[idx]] = g_best.target.fitness
+                loss_results.append(self.__generate_dict_result(params, idx, loss_epoch))
+                if verbose:
+                    print(f"Algorithm: {self.algorithm.get_name()}, with params: {params}, trial: {idx + 1}, best fitness: {g_best.target.fitness}")
 
         self.df_fit = pd.DataFrame(best_fit_results)
         self.df_fit["trial_mean"] = self.df_fit[trial_columns].mean(axis=1)
@@ -466,6 +467,6 @@ class Tuner:
         g_best : Agent
             The best agent found after resolving the problem.
         """
-        self.algorithm.set_parameters(self.best_params)
+        self.algorithm = self.best_algorithm
         return self.algorithm.solve(problem=self.problem, mode=mode, n_workers=n_workers,
                                     starting_solutions=starting_solutions, termination=termination)

@@ -4,7 +4,7 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import Problem, Optimizer, FloatVar, PSO, SLO, Termination
+from mealpy import BBO, PO, SHADE, Problem, Optimizer, FloatVar, PSO, SLO, Termination
 import numpy as np
 import pytest
 
@@ -23,6 +23,45 @@ def model():
     model = Optimizer()
     model.problem = Problem(**problem)
     return model
+
+
+def test_set_parameters_validates_combined_updates_before_replacing_state():
+    model = BBO.OriginalBBO(1, 10, p_m=0.2, name="custom")
+    model.solve({"obj_func": _sphere, "bounds": FloatVar(), "log_to": None}, seed=42)
+    original = model.get_parameters().copy()
+    population = model.pop
+    for update in ({"epoch": 2, "n_elites": 8}, {"epoch": 2, "unknown": 1}):
+        with pytest.raises(ValueError):
+            model.set_parameters(update)
+        assert model.get_parameters() == original
+        assert model.epoch == 1 and model.pop is population
+
+    # Eight elites only become valid together with the larger population.
+    model.set_parameters({"n_elites": 8, "pop_size": 20})
+    model.set_parameters({"epoch": 2})
+    assert model.get_parameters() == {"epoch": 2, "pop_size": 20, "p_m": 0.2, "n_elites": 8}
+    assert model.get_name() == "custom"
+    assert model.pop is None and model.history is None and model.nfe_counter == 0
+    expected = BBO.OriginalBBO(epoch=2, pop_size=20, p_m=0.2, n_elites=8)
+    np.testing.assert_array_equal(model.mu, expected.mu)
+    np.testing.assert_array_equal(model.mr, expected.mr)
+
+
+def test_set_parameters_preserves_raw_population_size():
+    model = PO.OriginalPO(2, 5)
+    model.set_parameters({"epoch": 3})
+    assert (model.pop_n, model.pop_size) == (5, 25)
+    model.set_parameters({"pop_size": 6})
+    model.set_parameters({"epoch": 4})
+    assert (model.pop_n, model.pop_size) == (6, 36)
+
+
+@pytest.mark.parametrize("memory_size, expected", [(None, 20), (10, 10)])
+def test_set_parameters_preserves_dependent_defaults(memory_size, expected):
+    with pytest.warns(FutureWarning, match="OriginalSHADE"):
+        model = SHADE.OriginalSHADE(pop_size=10, memory_size=memory_size)
+        model.set_parameters({"pop_size": 20})
+    assert model.memory_size == expected
 
 
 def test_generate_agent(model):
