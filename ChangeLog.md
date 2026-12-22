@@ -152,6 +152,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Give the optimizer and each variable in `Problem.bounds` separate random streams. Variables with identical limits no longer
   repeat the same draws. Reusing the same seed and ordered bounds reproduces the streams, including after `Problem.set_seed()`.
   The first variable retains its previous stream, but seeded optimization results can differ from earlier versions.
++ Fix population evaluation in `swarm`, `thread` and `process` modes for two optimizers.
+  + `OriginalSOO` evaluates each stage separately, avoiding duplicate evaluations and mismatched population sizes.
+  + `DevSSpiderA` evaluates all trial positions before selection and updates vibration intensity for accepted moves.
 + Update docs, examples, and tests.
 
 

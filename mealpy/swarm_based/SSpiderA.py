@@ -130,13 +130,13 @@ class DevSSpiderA(Optimizer):
             agent.solution = self.correct_solution(pos_new)
             if self.mode not in self.AVAILABLE_MODES:
                 agent.target = self.get_target(agent.solution)
-                agent.intensity = np.log(1. / (np.abs(agent.target.fitness) + self.EPSILON) + 1)
-                pop_new.append(agent)
-        pop_new = self.update_target_for_population(pop_new)
+            pop_new.append(agent)
+        if self.mode in self.AVAILABLE_MODES:
+            pop_new = self.update_target_for_population(pop_new)
 
         for idx in range(0, self.pop_size):
             if self.compare_target(pop_new[idx].target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx].local_vector = pop_new[idx].solution - self.pop[idx].solution
-                self.pop[idx].intensity = np.log(1. / (np.abs(pop_new[idx].target.fitness) + self.EPSILON) + 1)
                 self.pop[idx].solution = pop_new[idx].solution
                 self.pop[idx].target = pop_new[idx].target
+                self.pop[idx] = self._finalize_agent(self.pop[idx])
