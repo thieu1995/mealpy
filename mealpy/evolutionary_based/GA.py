@@ -264,13 +264,17 @@ class BaseGA(Optimizer):
                 child[idx1], child[idx2] = child[idx2], child[idx1]
                 return child
             elif self.mutation == "inversion":
-                cut1, cut2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
+                # Sort the cuts: an unsorted pair makes child[cut1:cut2] empty,
+                # so the mutation silently did nothing about half the time.
+                cut1, cut2 = sorted(self.generator.choice(range(0, self.problem.n_dims), 2, replace=False))
                 temp = child[cut1:cut2]
                 temp = temp[::-1]
                 child[cut1:cut2] = temp
                 return child
             elif self.mutation == "scramble":
-                cut1, cut2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
+                # Sort the cuts: an unsorted pair makes child[cut1:cut2] empty,
+                # so the mutation silently did nothing about half the time.
+                cut1, cut2 = sorted(self.generator.choice(range(0, self.problem.n_dims), 2, replace=False))
                 temp = child[cut1:cut2]
                 self.generator.shuffle(temp)
                 child[cut1:cut2] = temp
@@ -435,13 +439,17 @@ class SingleGA(BaseGA):
             child[idx1], child[idx2] = child[idx2], child[idx1]
             return child
         elif self.mutation == "inversion":
-            cut1, cut2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
+            # Sort the cuts: an unsorted pair makes child[cut1:cut2] empty,
+            # so the mutation silently did nothing about half the time.
+            cut1, cut2 = sorted(self.generator.choice(range(0, self.problem.n_dims), 2, replace=False))
             temp = child[cut1:cut2]
             temp = temp[::-1]
             child[cut1:cut2] = temp
             return child
         elif self.mutation == "scramble":
-            cut1, cut2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
+            # Sort the cuts: an unsorted pair makes child[cut1:cut2] empty,
+            # so the mutation silently did nothing about half the time.
+            cut1, cut2 = sorted(self.generator.choice(range(0, self.problem.n_dims), 2, replace=False))
             temp = child[cut1:cut2]
             self.generator.shuffle(temp)
             child[cut1:cut2] = temp
