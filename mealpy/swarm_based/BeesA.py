@@ -213,6 +213,9 @@ class OriginalBeesA(Optimizer):
         self.n_elite_bees_local = int(round(self.elite_site_bee_ratio * self.n_selected_bees_local))
         self.sort_flag = True
 
+    def initialize_variables(self):
+        self.dyn_radius = self.dance_radius
+
     def perform_dance__(self, position, r):
         jdx = self.generator.choice(range(0, self.problem.n_dims))
         position[jdx] = position[jdx] + r * self.generator.uniform(-1, 1)
@@ -326,6 +329,9 @@ class ProbBeesA(Optimizer):
         # Initial Value of Dance Radius
         self.dyn_radius = self.dance_radius
         self.recruited_bee_count = int(round(self.recruited_bee_ratio * self.pop_size))
+
+    def initialize_variables(self):
+        self.dyn_radius = self.dance_radius
 
     def perform_dance__(self, position, r):
         jdx = self.generator.choice(list(range(0, self.problem.n_dims)))

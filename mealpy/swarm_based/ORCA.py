@@ -63,6 +63,9 @@ class OriginalOrcaOA(Optimizer):
         self.sort_flag = True
         self.n_removes = int(self.p_percent * pop_size)
 
+    def initialize_variables(self):
+        self.R = self.R0
+
     def evolve(self, epoch: int):
         """
         The main operations (equations) of algorithm. Inherit from Optimizer class

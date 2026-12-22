@@ -135,6 +135,16 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + `modes` and `terminations` accept one setting for all runs, one per optimizer, one per problem, or one per pair.
     For pairwise settings, pass a matrix with one row per optimizer or a flat list in row order.
     When the counts match, a flat list of that length applies per optimizer.
++ Fix state leaking between direct calls to `solve()` on the same optimizer.
+  + `SAP_DE` restores the configured population size before validating `starting_solutions`.
+  + `ABFO` computes step sizes from the current bounds and keeps `C_s` and `C_e` as scalar hyperparameters.
+    `OriginalDBO` rebuilds its previous positions from the current initial population.
+  + `OriginalBeesA`, `ProbBeesA` and `OriginalOrcaOA` reset their search radii for each run.
+    `OriginalL_SHADE` uses only the current run's evaluation budget for population reduction.
+  + `solve()` clears stale worker counts and preserves the caller's problem dictionary, its bounds and the supplied starting positions.
+  + **For custom optimizers**, keep hyperparameters in `__init__()` and reset run-specific values in `initialize_variables()`.
+    This hook runs before MEALPY checks `starting_solutions`. For state that depends on the initial population,
+    override `initialization()` and call `super().initialization()` before reading `self.pop`.
 + Update docs, examples, and tests.
 
 

@@ -72,11 +72,8 @@ class OriginalDBO(Optimizer):
         self._prev_positions = None
 
     def initialization(self):
-        if self.pop is None:
-            self.pop = self.generate_population(self.pop_size)
-        # Initialize previous positions x(t−1) on the first call
-        if self._prev_positions is None:
-            self._prev_positions = np.array([agent.solution.copy() for agent in self.pop])
+        super().initialization()
+        self._prev_positions = np.array([agent.solution for agent in self.pop])
 
     def evolve(self, epoch: int):
         """

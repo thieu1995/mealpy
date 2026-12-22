@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from copy import copy, deepcopy
 from typing import List, Union, Tuple, Dict, ClassVar
 import inspect
 import random
@@ -143,7 +144,7 @@ class Optimizer:
         return f"{self.__class__.__name__}({temp})"
 
     def initialize_variables(self):
-        pass
+        """Reset algorithm-specific state for each solve, before creating the population."""
 
     def before_initialization(self, starting_solutions: Union[List, Tuple, np.ndarray] = None) -> None:
         """
@@ -154,11 +155,13 @@ class Optimizer:
             pass
         elif type(starting_solutions) in self.SUPPORTED_ARRAYS and len(starting_solutions) == self.pop_size:
             if type(starting_solutions[0]) in self.SUPPORTED_ARRAYS and len(starting_solutions[0]) == self.problem.n_dims:
+                # Some optimizers update positions in place. Keep the caller's rows reusable.
+                positions = (copy(solution) for solution in starting_solutions)
                 if self.mode in self.AVAILABLE_MODES and type(self).generate_agent is Optimizer.generate_agent:
-                    pop = [self.generate_empty_agent(solution) for solution in starting_solutions]
+                    pop = [self.generate_empty_agent(solution) for solution in positions]
                     self.pop = self._evaluate_initial_population(pop)
                 else:
-                    self.pop = [self.generate_agent(solution) for solution in starting_solutions]
+                    self.pop = [self.generate_agent(solution) for solution in positions]
             else:
                 raise ValueError("Invalid starting_solutions. It should be a list of positions or 2D matrix of positions only.")
         else:
@@ -187,8 +190,11 @@ class Optimizer:
             problem.set_seed(seed)
             self.problem = problem
         elif type(problem) == dict:
-            problem["seed"] = seed
-            self.problem = Problem(**problem)
+            # Problem.set_bounds seeds each variable. Only the bounds need a deep copy.
+            settings = dict(problem, seed=seed)
+            if "bounds" in settings:
+                settings["bounds"] = deepcopy(settings["bounds"])
+            self.problem = Problem(**settings)
         else:
             raise ValueError("problem needs to be a dict or an instance of Problem class.")
         self.generator = np.random.default_rng(seed)
@@ -200,6 +206,7 @@ class Optimizer:
 
     def check_mode_and_workers(self, mode, n_workers):
         self.mode = self.validator.check_str("mode", mode, self.SUPPORTED_MODES)
+        self.n_workers = None
         if self.mode in self.PARALLEL_MODES:
             if not self.is_parallelizable:
                 self.logger.warning(f"{self.get_name()} doesn't support parallelization. The default mode 'single' is activated.")

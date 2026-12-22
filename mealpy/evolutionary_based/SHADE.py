@@ -437,8 +437,7 @@ class OriginalL_SHADE(Optimizer):
         self.n_init = self.pop_size
         self.n_min = 4
         self.dyn_pop_size = self.pop_size
-        if (self.termination is not None and self.termination.max_fe is not None):
-            self.max_nfe = self.termination.max_fe
+        self.max_nfe = self.termination.max_fe if self.termination is not None else None
 
     @staticmethod
     def weighted_lehmer_mean(values, weights):
