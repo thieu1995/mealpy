@@ -116,7 +116,7 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     to count evaluations and return `self._finalize_agent(agent)` after setting `agent.target`.
   + Override `generate_population()` only if your algorithm requires a custom population initialization strategy.
 + Run Python 3.8 and 3.9 CI jobs on Ubuntu 24.04 so GitHub Actions can install both versions.
-+ Add `Multi-population based Differential Evolution (MDE)` to the `evolutionary-based` group.
++ Add `Multi-population based Differential Evolution (MDE)` to the `evolutionary-based` group: `OriginalMDE` follows the paper and `DevMDE` follows the author's MATLAB code.
 + Update docs, examples, and tests.
 
 
