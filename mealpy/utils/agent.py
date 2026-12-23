@@ -28,11 +28,19 @@ class Agent:
             setattr(self, key, value)
 
     def copy(self) -> 'Agent':
-        agent = Agent(self.solution, self.target.copy(), **self.kwargs)
+        # Copy array-valued state: several optimizers mutate a copied
+        # agent's solution (or velocity) in place, which must not rewrite
+        # the original agent -- e.g. HBO ended up reporting a fitness that
+        # did not belong to its returned solution.
+        solution = self.solution.copy() if isinstance(self.solution, np.ndarray) else self.solution
+        kwargs = {key: value.copy() if isinstance(value, np.ndarray) else value
+                  for key, value in self.kwargs.items()}
+        target = self.target.copy() if self.target is not None else None
+        agent = Agent(solution, target, **kwargs)
         # Copy any changes made to the attributes
         for attr, value in vars(self).items():
             if attr not in ['target', 'solution', 'id', 'kwargs']:
-                setattr(agent, attr, value)
+                setattr(agent, attr, value.copy() if isinstance(value, np.ndarray) else value)
         return agent
 
     def update_agent(self, solution: np.ndarray, target: Target) -> None:
