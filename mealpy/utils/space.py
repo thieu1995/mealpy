@@ -361,6 +361,14 @@ class BinaryVar(BaseVar):
         return self.generator.integers(0, 2, self.n_vars)
 
 
+def _decode_transfer_mask(x, dtype):
+    """Read an encoded mask without drawing a second sample from the transfer function."""
+    mask = np.asarray(x)
+    if not np.all((mask == 0) | (mask == 1)):
+        raise ValueError("Expected a mask of zeros and ones. Call correct() or Problem.correct_solution() on continuous positions first.")
+    return mask.astype(dtype)
+
+
 class TransferBinaryVar(BinaryVar):
 
     SUPPORTED_TF_FUNCS = ["vstf_01", "vstf_02", "vstf_03", "vstf_04", "sstf_01", "sstf_02", "sstf_03", "sstf_04"]
@@ -375,6 +383,10 @@ class TransferBinaryVar(BinaryVar):
         self.lb = lb * np.ones(self.n_vars)
         self.ub = ub * np.ones(self.n_vars)
         self.all_zeros = all_zeros
+
+    def decode(self, x):
+        """Return the sampled mask as integers. Use correct() first for continuous positions."""
+        return _decode_transfer_mask(x, int)
 
     def _get_correct_x(self, x):
         if self.all_zeros:
@@ -432,6 +444,10 @@ class TransferBoolVar(BoolVar):
             raise ValueError(f"Invalid transfer function! The supported TF funcs are: {self.SUPPORTED_TF_FUNCS}")
         self.lb = lb * np.ones(self.n_vars)
         self.ub = ub * np.ones(self.n_vars)
+
+    def decode(self, x):
+        """Return the sampled mask as booleans. Use correct() first for continuous positions."""
+        return _decode_transfer_mask(x, bool)
 
     def correct(self, x):
         x = np.clip(x, self.lb, self.ub)

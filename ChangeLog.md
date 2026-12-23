@@ -163,6 +163,13 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + `OriginalGSKA` and `DevGSKA` now require `0 < pb < 0.5` so the middle group has a positive share.
   If rounding or excluding the current individual leaves a group empty, the remaining ranks are split into
   three nonempty groups. This also supports `pop_size=10` with the default `pb=0.1`.
++ Fix `TransferBinaryVar` and `TransferBoolVar`.
+  + Both classes honor `lb` (default `-8`) when bounding transfer inputs (PR #292). This can change seeded results.
+  + `decode()` now reads the sampled 0/1 mask as integers or booleans without drawing new random numbers.
+    Repeated calls to `Problem.decode_solution()` preserve the feature subset used to compute fitness.
+  + Passing nonbinary values to `decode()` raises `ValueError`. For continuous positions, call `correct()` or
+    `Problem.correct_solution()` once before decoding. Solutions returned by `solve()` are already encoded.
+  + Add a feature selection example using PSO and a linear SVM in `examples/applications/sklearn/feature_selection.py`.
 + Update docs, examples, and tests.
 
 
