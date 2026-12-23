@@ -163,6 +163,31 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + `OriginalGSKA` and `DevGSKA` now require `0 < pb < 0.5` so the middle group has a positive share.
   If rounding or excluding the current individual leaves a group empty, the remaining ranks are split into
   three nonempty groups. This also supports `pop_size=10` with the default `pb=0.1`.
++ Fix `TransferBinaryVar` and `TransferBoolVar`.
+  + Both classes honor `lb` (default `-8`) when bounding transfer inputs (PR #292). This can change seeded results.
+  + `decode()` now reads the sampled 0/1 mask as integers or booleans without drawing new random numbers.
+    Repeated calls to `Problem.decode_solution()` preserve the feature subset used to compute fitness.
+  + Passing nonbinary values to `decode()` raises `ValueError`. For continuous positions, call `correct()` or
+    `Problem.correct_solution()` once before decoding. Solutions returned by `solve()` are already encoded.
+  + Add a feature selection example using PSO and a linear SVM in `examples/applications/sklearn/feature_selection.py`.
++ Fix encoding and decoding of discrete variables.
+  + `PermutationVar` preserves valid encoded orders, including starting solutions. Continuous keys are sorted once
+    with ties resolved in input order. Duplicate labels in `valid_set` now raise `ValueError`.
+  + `LabelEncoder` distinguishes labels such as `False`, `0` and `0.0` and matches NumPy scalars to their Python equivalents.
+    `StringVar` and `CategoricalVar` use distinct labels for bounds and sampling, and accept a scalar for one variable.
+  + `SequenceVar` treats sets as unordered when `return_type=set`, preserves list and tuple order, and generates
+    values of the requested type. Equivalent sequences share one code.
+  + Existing encoded labels and seeded runs can change for affected problems. Re-encode saved solutions from
+    their original labels before reusing them.
++ Fix mismatches between stored solutions and fitness in 16 optimizers. Results can change even with the same seed.
+  + `OriginalAAA`, `SingleGA`, `OriginalBeesA`, `ProbBeesA`, `OriginalHBO`, `OriginalICA` and `OriginalTHRO` now
+    update trial positions without modifying parents or previously saved solutions.
+  + `OriginalSBO` retains each new solution with its own target. `OriginalTSeedA`, `OriginalWHO` and `OriginalArchOA`
+    store and evaluate the same corrected position. `OriginalTSeedA` also handles trees that produce a single seed.
+  + `OppoTWO` and `LevyTWO` keep the original teams intact during selection and evaluate corrected trial positions.
+    `LevyTWO` applies Levy flights to the selected teams.
+  + `OriginalFOA`, `DevFOA` and `WhaleFOA` transform random and trial positions into smell values once and
+    preserve encoded `starting_solutions` supplied to `solve()`.
 + Update docs, examples, and tests.
 
 

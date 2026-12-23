@@ -121,7 +121,7 @@ class OriginalHBO(Optimizer):
                 continue
             else:
                 parent_id = int(np.floor((c+1)/self.degree) - 1)
-                cur_agent = self.pop[self.heap[c][1]].copy()         #Sol to be updated
+                pos_new = np.array(self.pop[self.heap[c][1]].solution, dtype=float)
                 par_agent = self.pop[self.heap[parent_id][1]]           #Sol to be updated with reference to
                 # Sol to be updated with reference to
                 if self.friend_limits[c, 0] < self.friend_limits[c, 1]+1:
@@ -136,13 +136,13 @@ class OriginalHBO(Optimizer):
                     if rr[jdx] < p1:
                         continue
                     elif rr[jdx] < p2:
-                        cur_agent.solution[jdx] = par_agent.solution[jdx] + rn[jdx] * gama * np.abs(par_agent.solution[jdx] - cur_agent.solution[jdx])
+                        pos_new[jdx] = par_agent.solution[jdx] + rn[jdx] * gama * np.abs(par_agent.solution[jdx] - pos_new[jdx])
                     else:
                         if self.compare_target(self.heap[friend_idx][0], self.heap[c][0], self.problem.minmax):
-                            cur_agent.solution[jdx] = fri_agent.solution[jdx] + rn[jdx] * gama * np.abs(fri_agent.solution[jdx] - cur_agent.solution[jdx])
+                            pos_new[jdx] = fri_agent.solution[jdx] + rn[jdx] * gama * np.abs(fri_agent.solution[jdx] - pos_new[jdx])
                         else:
-                            cur_agent.solution[jdx] += rn[jdx] * gama * np.abs(fri_agent.solution[jdx] - cur_agent.solution[jdx])
-                pos_new = self.correct_solution(cur_agent.solution)
+                            pos_new[jdx] += rn[jdx] * gama * np.abs(fri_agent.solution[jdx] - pos_new[jdx])
+                pos_new = self.correct_solution(pos_new)
                 cur_agent = self.generate_agent(pos_new)
                 if self.compare_target(cur_agent.target, self.heap[c][0], self.problem.minmax):
                     self.pop[self.heap[c][1]] = cur_agent

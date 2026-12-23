@@ -35,12 +35,17 @@ print(x)
 
 x = problem.generate_solution(encoded=False)    # Real world (actual solution - decoded solution) for the problem
 x1 = problem.encode_solution(x)                 # Optimizer solution (encoded solution) for the problem
-x2 = problem.correct_solution(x1)               # Correct the solution (encoded and bounded solution) for the problem
-x3 = problem.decode_solution(x1)                # Real world (actual solution - decoded solution) for the problem
 print(f"Real value solution: {x}")
 print(f"Encoded solution: {x1}")
-print(f"Bounded solution: {x2}")
-print(f"Real value solution after decoded: {x3}")
+print(f"Decoded solution: {problem.decode_solution(x1)}")
+
+# A continuous optimizer proposes a position. Sample its mask once and reuse it.
+position = np.linspace(-8., 8., problem.n_dims)
+mask = problem.correct_solution(position)
+decoded = problem.decode_solution(mask)
+np.testing.assert_array_equal(decoded["delta"], mask)
+print(f"Sampled mask: {mask}")
+print(f"Decoded mask: {decoded}")
 
 ## Supported feature selection by setting all_zeros=False
 bounds = [

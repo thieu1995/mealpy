@@ -434,6 +434,8 @@ class SingleGA(BaseGA):
         Returns:
             np.array: The mutated vector of the child
         """
+        # Without crossover the child still points to a selected parent's solution.
+        child = child.copy()
         if self.mutation == "swap":
             idx1, idx2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
             child[idx1], child[idx2] = child[idx2], child[idx1]
