@@ -46,3 +46,32 @@ def test_returned_fitness_belongs_to_returned_solution():
     ]:
         g_best = model.solve(problem, seed=42)
         assert g_best.target.fitness == np.sum(g_best.solution ** 2)
+
+
+def test_in_place_mutation_keeps_fitness_paired_with_solution():
+    # OriginalAAA and OriginalTHRO edited a stored agent's solution in
+    # place, and BeesA/SingleGA could edit a parent's array, leaving a
+    # fitness that belonged to a different solution. Not every seed
+    # showed it, so use seeds that previously returned a wrong g_best
+    # (AAA: 61/100 wrong, THRO: 11/100 wrong at epoch=6, pop_size=20).
+    from mealpy import AAA, BeesA, GA, THRO, FloatVar
+
+    problem = {
+        "obj_func": lambda solution: float(np.sum(solution ** 2)),
+        "bounds": FloatVar(lb=[-5.0] * 4, ub=[5.0] * 4),
+        "minmax": "min",
+        "log_to": None,
+    }
+    cases = [
+        (AAA.OriginalAAA, (1, 2, 3)),
+        (THRO.OriginalTHRO, (6, 11, 25)),
+        (BeesA.OriginalBeesA, (1, 2)),
+        (BeesA.ProbBeesA, (1, 2)),
+        (GA.SingleGA, (1, 2)),
+    ]
+    for optimizer, seeds in cases:
+        for seed in seeds:
+            model = optimizer(epoch=6, pop_size=20)
+            g_best = model.solve(problem, seed=seed)
+            for agent in [g_best, *model.pop]:
+                assert abs(agent.target.fitness - np.sum(agent.solution ** 2)) < 1e-9
