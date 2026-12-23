@@ -32,3 +32,33 @@ def test_GA_results(problem):
         assert isinstance(model, Optimizer)
         assert isinstance(g_best.solution, np.ndarray)
         assert len(g_best.solution) == len(model.problem.lb)
+
+
+class _ReversedCutsGenerator:
+    """Generator stub whose two cut points come out in descending order."""
+
+    def choice(self, *args, **kwargs):
+        return np.array([8, 2])
+
+    def shuffle(self, x):
+        x[:] = x[::-1]
+
+
+def test_ga_inversion_and_scramble_sort_cut_points():
+    # With unsorted cuts, child[8:2] is empty and the mutation silently
+    # did nothing. The segment between the cuts must be mutated instead.
+    problem = {
+        "obj_func": lambda solution: np.sum(solution ** 2),
+        "bounds": FloatVar(lb=[-10] * 10, ub=[10] * 10),
+        "minmax": "min",
+        "log_to": None,
+    }
+    for mutation in ["inversion", "scramble"]:
+        model = GA.SingleGA(epoch=1, pop_size=10, mutation=mutation, seed=0)
+        model.solve(problem)
+        model.generator = _ReversedCutsGenerator()
+        child = np.arange(10, dtype=float)
+        mutated = model.mutation_process__(child.copy())
+        expected = child.copy()
+        expected[2:8] = expected[2:8][::-1]
+        assert np.array_equal(mutated, expected)
