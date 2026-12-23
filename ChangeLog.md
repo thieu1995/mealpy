@@ -170,6 +170,15 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + Passing nonbinary values to `decode()` raises `ValueError`. For continuous positions, call `correct()` or
     `Problem.correct_solution()` once before decoding. Solutions returned by `solve()` are already encoded.
   + Add a feature selection example using PSO and a linear SVM in `examples/applications/sklearn/feature_selection.py`.
++ Fix encoding and decoding of discrete variables.
+  + `PermutationVar` preserves valid encoded orders, including starting solutions. Continuous keys are sorted once
+    with ties resolved in input order. Duplicate labels in `valid_set` now raise `ValueError`.
+  + `LabelEncoder` distinguishes labels such as `False`, `0` and `0.0` and matches NumPy scalars to their Python equivalents.
+    `StringVar` and `CategoricalVar` use distinct labels for bounds and sampling, and accept a scalar for one variable.
+  + `SequenceVar` treats sets as unordered when `return_type=set`, preserves list and tuple order, and generates
+    values of the requested type. Equivalent sequences share one code.
+  + Existing encoded labels and seeded runs can change for affected problems. Re-encode saved solutions from
+    their original labels before reusing them.
 + Update docs, examples, and tests.
 
 

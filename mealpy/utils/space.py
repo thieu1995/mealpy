@@ -22,9 +22,19 @@ class LabelEncoder:
         self.label_to_index = {}
 
     def set_y(self, y):
+        if isinstance(y, np.ndarray) and y.ndim == 0:
+            return (y.item(),)
         if not isinstance(y, (list, tuple, np.ndarray)):
             y = (y,)
         return y
+
+    @staticmethod
+    def _label_key(value):
+        # NumPy scalars should match their Python equivalents, but False, 0 and 0.0
+        # must remain distinct even though Python considers them equal.
+        if isinstance(value, np.generic):
+            value = value.item()
+        return type(value), value
 
     def fit(self, y):
         """
@@ -46,9 +56,13 @@ class LabelEncoder:
             else:
                 return (3, str(val))
 
-        # self.unique_labels = sorted(set(y), key=lambda x: (isinstance(x, (int, float)), x))
-        self.unique_labels = sorted(set(y), key=safe_key)
-        self.label_to_index = {label: i for i, label in enumerate(self.unique_labels)}
+        # Retain input order for seeded sampling and sorted order for encoding.
+        labels = {}
+        for label in y:
+            labels.setdefault(self._label_key(label), label)
+        self.classes_in_order = tuple(labels.values())
+        self.unique_labels = sorted(self.classes_in_order, key=safe_key)
+        self.label_to_index = {self._label_key(label): i for i, label in enumerate(self.unique_labels)}
         return self
 
     def transform(self, y):
@@ -68,7 +82,7 @@ class LabelEncoder:
         if self.unique_labels is None:
             raise ValueError("Label encoder has not been fit yet.")
         y = self.set_y(y)
-        return [self.label_to_index[label] for label in y]
+        return [self.label_to_index[self._label_key(label)] for label in y]
 
     def fit_transform(self, y):
         """Fit label encoder and return encoded labels.
@@ -102,8 +116,13 @@ class LabelEncoder:
         if self.unique_labels is None:
             raise ValueError("Label encoder has not been fit yet.")
         y = self.set_y(y)
-        max_idx = len(self.unique_labels)
-        return [self.unique_labels[i] if i in self.label_to_index.values() else "unknown" for i in y]
+        result = []
+        for i in y:
+            if isinstance(i, nb.Real) and 0 <= i < len(self.unique_labels) and i == int(i):
+                result.append(self.unique_labels[int(i)])
+            else:
+                result.append("unknown")
+        return result
 
 
 class BaseVar(ABC):
@@ -229,32 +248,25 @@ class StringVar(BaseVar):
         self._set_bounds(valid_sets)
 
     def _set_bounds(self, valid_sets):
-        if type(valid_sets) in self.SUPPORTED_ARRAY:
-            if type(valid_sets[0]) not in self.SUPPORTED_ARRAY:
-                self.n_vars = 1
-                self.valid_sets = (tuple(valid_sets),)
-                le = LabelEncoder().fit(valid_sets)
-                self.list_le = (le,)
-                self.lb = np.array([0., ])
-                self.ub = np.array([len(valid_sets) - self.eps, ])
-            else:
-                self.n_vars = len(valid_sets)
-                if all(len(item) > 1 for item in valid_sets):
-                    self.valid_sets = valid_sets
-                    self.list_le = []
-                    ub = []
-                    for vl_set in valid_sets:
-                        le = LabelEncoder().fit(vl_set)
-                        self.list_le.append(le)
-                        ub.append(len(vl_set) - self.eps)
-                    self.lb = np.zeros(self.n_vars)
-                    self.ub = np.array(ub)
-                else:
-                    raise ValueError(f"Invalid valid_sets. All variables need to have at least 2 values.")
-        else:
+        if type(valid_sets) not in self.SUPPORTED_ARRAY:
             raise TypeError(f"Invalid valid_sets. It should be {self.SUPPORTED_ARRAY}.")
+        if len(valid_sets) == 0:
+            raise ValueError("valid_sets cannot be empty.")
+        if type(valid_sets[0]) not in self.SUPPORTED_ARRAY:
+            valid_sets = (valid_sets,)
+        elif any(len(group) < 2 for group in valid_sets):
+            raise ValueError("Invalid valid_sets. All variables need to have at least 2 values.")
+        self.n_vars = len(valid_sets)
+        self.list_le = [LabelEncoder().fit(group) for group in valid_sets]
+        self.valid_sets = tuple(le.classes_in_order for le in self.list_le)
+        self.lb = np.zeros(self.n_vars)
+        self.ub = np.array([len(group) - self.eps for group in self.valid_sets])
 
     def encode(self, x):
+        if self.n_vars == 1:
+            x = self.list_le[0].set_y(x)
+        if len(x) != self.n_vars:
+            raise ValueError(f"Expected {self.n_vars} labels, got {len(x)}.")
         return np.array([le.transform(val)[0] for (le, val) in zip(self.list_le, x)], dtype=float)
 
     def decode(self, x):
@@ -266,34 +278,34 @@ class StringVar(BaseVar):
         return np.array(x, dtype=int)
 
     def generate(self):
-        return [self.generator.choice(np.array(vl_set, dtype=str)) for vl_set in self.valid_sets]
+        return [group[self.generator.integers(len(group))] for group in self.valid_sets]
 
 
 class CategoricalVar(StringVar):
     def __init__(self, valid_sets=(("",),), name="categorical"):
         super().__init__(valid_sets, name)
 
-    def generate(self):
-        return [self.generator.choice(np.array(vl_set, dtype=object)) for vl_set in self.valid_sets]
-
 
 class SequenceVar(BaseVar):
     def __init__(self, valid_sets, return_type=tuple, name="sequence"):
         super().__init__(name)
         self.eps = 1e-4
-        self.valid_sets = [tuple(v) for v in valid_sets]  # Normalize to tuples for hashing
         self.return_type = return_type
+        self._key = frozenset if return_type is set else tuple
+        self.valid_sets = list(dict.fromkeys(self._key(v) for v in valid_sets))
+        if not self.valid_sets:
+            raise ValueError("valid_sets cannot be empty.")
         self.label_to_index = {val: i for i, val in enumerate(self.valid_sets)}
-        self.index_to_label = {i: val for i, val in enumerate(self.valid_sets)}
+        self.index_to_label = dict(enumerate(self.valid_sets))
         self.n_vars = 1
         self.lb = np.array([0., ])
-        self.ub = np.array([len(valid_sets) - self.eps, ])
+        self.ub = np.array([len(self.valid_sets) - self.eps, ])
 
     def encode(self, x):
-        x_tuple = tuple(x)
-        if x_tuple not in self.label_to_index:
+        key = self._key(x)
+        if key not in self.label_to_index:
             raise ValueError(f"Unknown sequence for encoding: {x}")
-        return np.array([self.label_to_index[x_tuple]], dtype=float)
+        return np.array([self.label_to_index[key]], dtype=float)
 
     def decode(self, x):
         x = self.correct(x)
@@ -306,7 +318,7 @@ class SequenceVar(BaseVar):
 
     def generate(self):
         idx = self.generator.integers(0, len(self.valid_sets))
-        return self.valid_sets[idx]
+        return self.return_type(self.valid_sets[idx])
 
 
 class PermutationVar(BaseVar):
@@ -317,9 +329,13 @@ class PermutationVar(BaseVar):
 
     def _set_bounds(self, valid_set):
         if type(valid_set) in self.SUPPORTED_ARRAY and len(valid_set) > 1:
-            self.valid_set = np.array(valid_set)
             self.n_vars = len(valid_set)
             self.le = LabelEncoder().fit(valid_set)
+            if len(self.le.unique_labels) != self.n_vars:
+                raise ValueError("PermutationVar requires unique labels in valid_set.")
+            # Avoid NumPy coercing mixed labels to a common string or numeric type.
+            mixed = len({type(label) for label in valid_set}) > 1
+            self.valid_set = np.array(valid_set, dtype=object if mixed else None)
             self.lb = np.zeros(self.n_vars)
             self.ub = (self.n_vars - self.eps) * np.ones(self.n_vars)
         else:
@@ -333,7 +349,13 @@ class PermutationVar(BaseVar):
         return self.le.inverse_transform(x)
 
     def correct(self, x):
-        return np.argsort(x)
+        x = np.asarray(x)
+        order = np.argsort(x, kind="stable")
+        # An encoded permutation already specifies the order. Sorting it again
+        # would replace it with its inverse.
+        if np.array_equal(x[order], np.arange(self.n_vars)):
+            return x.astype(int)
+        return order
 
     def generate(self):
         return self.generator.permutation(self.valid_set)
