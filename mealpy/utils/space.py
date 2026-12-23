@@ -326,7 +326,8 @@ class PermutationVar(BaseVar):
             raise TypeError(f"Invalid valid_set. It should be {self.SUPPORTED_ARRAY} and contains at least 2 variables")
 
     def encode(self, x):
-        return np.array(self.le.transform(x), dtype=float)
+        # decode() takes the argsort of the position, so the position is the inverse of the permutation
+        return np.array(np.argsort(self.le.transform(x)), dtype=float)
 
     def decode(self, x):
         x = self.correct(x)
