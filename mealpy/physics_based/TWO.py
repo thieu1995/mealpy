@@ -193,9 +193,9 @@ class OppoTWO(OriginalTWO):
             epoch (int): The current iteration
         """
         ## Apply force of others solution on each individual solution
-        pop_new = self.pop.copy()
+        pop_new = []
         for idx in range(self.pop_size):
-            pos_new = pop_new[idx].solution.copy().astype(float)
+            pos_new = np.array(self.pop[idx].solution, dtype=float)
             for jdx in range(self.pop_size):
                 if self.pop[idx].weight < self.pop[jdx].weight:
                     force = max(self.pop[idx].weight * self.muy_s, self.pop[jdx].weight * self.muy_s)
@@ -205,16 +205,16 @@ class OppoTWO(OriginalTWO):
                     delta_x = 1 / 2 * acceleration + np.power(self.alpha, epoch) * self.beta * \
                               (self.problem.ub - self.problem.lb) * self.generator.normal(0, 1, self.problem.n_dims)
                     pos_new += delta_x
-            self.pop[idx].solution = pos_new
+            pop_new.append(self.generate_empty_agent(pos_new))
         ## Amend solution and update fitness value
         for idx in range(self.pop_size):
             pos_new = self.g_best.solution + self.generator.normal(0, 1, self.problem.n_dims) / (epoch) * (self.g_best.solution - pop_new[idx].solution)
             conditions = np.logical_or(pop_new[idx].solution < self.problem.lb, pop_new[idx].solution > self.problem.ub)
             conditions = np.logical_and(conditions, self.generator.random(self.problem.n_dims) < 0.5)
-            pos_new = np.where(conditions, pos_new, self.pop[idx].solution)
+            pos_new = np.where(conditions, pos_new, pop_new[idx].solution)
             pop_new[idx].solution = self.correct_solution(pos_new)
             if self.mode not in self.AVAILABLE_MODES:
-                pop_new[idx].target = self.get_target(pos_new)
+                pop_new[idx].target = self.get_target(pop_new[idx].solution)
                 self.pop[idx] = self.get_better_agent(pop_new[idx], self.pop[idx], self.problem.minmax)
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)
@@ -278,9 +278,9 @@ class LevyTWO(OriginalTWO):
         Args:
             epoch (int): The current iteration
         """
-        pop_new = self.pop.copy()
+        pop_new = []
         for idx in range(self.pop_size):
-            pos_new = self.pop[idx].solution.copy().astype(float)
+            pos_new = np.array(self.pop[idx].solution, dtype=float)
             for kdx in range(self.pop_size):
                 if self.pop[idx].weight < self.pop[kdx].weight:
                     force = max(self.pop[idx].weight * self.muy_s, self.pop[kdx].weight * self.muy_s)
@@ -289,10 +289,10 @@ class LevyTWO(OriginalTWO):
                     acceleration = resultant_force * g / (self.pop[idx].weight * self.muy_k)
                     delta_x = 1 / 2 * acceleration + np.power(self.alpha, epoch) * self.beta * \
                               (self.problem.ub - self.problem.lb) * self.generator.normal(0, 1, self.problem.n_dims)
-                    pos_new +=delta_x
-            pop_new[idx].solution = pos_new
+                    pos_new += delta_x
+            pop_new.append(self.generate_empty_agent(pos_new))
         for idx in range(self.pop_size):
-            pos_new = self.pop[idx].solution.copy().astype(float)
+            pos_new = pop_new[idx].solution
             for jdx in range(self.problem.n_dims):
                 if pos_new[jdx] < self.problem.lb[jdx] or pos_new[jdx] > self.problem.ub[jdx]:
                     if self.generator.random() <= 0.5:
@@ -306,7 +306,7 @@ class LevyTWO(OriginalTWO):
                             pos_new[jdx] = self.problem.ub[jdx]
             pop_new[idx].solution = self.correct_solution(pos_new)
             if self.mode not in self.AVAILABLE_MODES:
-                pop_new[idx].target = self.get_target(pos_new)
+                pop_new[idx].target = self.get_target(pop_new[idx].solution)
                 self.pop[idx] = self.get_better_agent(pop_new[idx], self.pop[idx], self.problem.minmax)
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)
@@ -316,12 +316,12 @@ class LevyTWO(OriginalTWO):
             ## Chance for each agent to update using levy is 50%
             if self.generator.random() < 0.5:
                 levy_step = self.get_levy_flight_step(beta=1.0, multiplier=0.01, size=self.problem.n_dims, case=-1)
-                pos_new = pop_new[idx].solution + levy_step
+                pos_new = self.pop[idx].solution + levy_step
                 pos_new = self.correct_solution(pos_new)
                 agent = self.generate_agent(pos_new)
-                if self.compare_target(agent.target, pop_new[idx].target, self.problem.minmax):
-                    pop_new[idx] = agent
-        self.pop = self.update_weight__(pop_new)
+                if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
+                    self.pop[idx] = agent
+        self.pop = self.update_weight__(self.pop)
 
 
 class EnhancedTWO(OppoTWO, LevyTWO):

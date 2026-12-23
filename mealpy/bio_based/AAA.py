@@ -153,8 +153,10 @@ class OriginalAAA(Optimizer):
         alg_friction = self.calculate_friction(self.alg_size_matrix, self.problem.minmax)
         # 1. Helical Movement Phase
         for idx in range(self.pop_size):
-            pos_new = self.pop[idx].solution.copy()
+            pos_new = self.pop[idx].solution
             while energy[idx] >= 0:
+                # The previous move may now belong to an accepted agent.
+                pos_new = np.array(pos_new, dtype=float)
                 ndx = self.get_index_kway_tournament_selection(self.pop, k_way=0.2, output=1)[0]
                 rd1, rd2, rd3 = self.generator.choice(self.problem.n_dims, 3, False)
                 pos_new[rd1] += (self.pop[ndx].solution[rd1] - pos_new[rd1]) * (self.s_force - alg_friction[idx]) * ((self.generator.random() - 0.5) * 2)

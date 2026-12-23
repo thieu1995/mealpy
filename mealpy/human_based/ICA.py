@@ -93,8 +93,9 @@ class OriginalICA(Optimizer):
         idx_list = self.generator.choice(range(0, self.problem.n_dims), n_revoluted, replace=False)
         if len(idx_list) == 0:
             idx_list = np.append(idx_list, self.generator.integers(0, self.problem.n_dims))
-        solution[idx_list] = pos_new[idx_list]  # Change only those selected index
-        return solution
+        candidate = np.array(solution, dtype=float)
+        candidate[idx_list] = pos_new[idx_list]
+        return candidate
 
     def initialization(self):
         if self.pop is None:

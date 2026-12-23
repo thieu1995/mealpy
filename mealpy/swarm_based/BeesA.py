@@ -217,6 +217,7 @@ class OriginalBeesA(Optimizer):
         self.dyn_radius = self.dance_radius
 
     def perform_dance__(self, position, r):
+        position = np.array(position, dtype=float)
         jdx = self.generator.choice(range(0, self.problem.n_dims))
         position[jdx] = position[jdx] + r * self.generator.uniform(-1, 1)
         return self.correct_solution(position)
@@ -334,6 +335,7 @@ class ProbBeesA(Optimizer):
         self.dyn_radius = self.dance_radius
 
     def perform_dance__(self, position, r):
+        position = np.array(position, dtype=float)
         jdx = self.generator.choice(list(range(0, self.problem.n_dims)))
         position[jdx] = position[jdx] + r * self.generator.uniform(-1, 1)
         return self.correct_solution(position)

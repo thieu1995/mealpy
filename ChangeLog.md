@@ -179,6 +179,15 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     values of the requested type. Equivalent sequences share one code.
   + Existing encoded labels and seeded runs can change for affected problems. Re-encode saved solutions from
     their original labels before reusing them.
++ Fix mismatches between stored solutions and fitness in 16 optimizers. Results can change even with the same seed.
+  + `OriginalAAA`, `SingleGA`, `OriginalBeesA`, `ProbBeesA`, `OriginalHBO`, `OriginalICA` and `OriginalTHRO` now
+    update trial positions without modifying parents or previously saved solutions.
+  + `OriginalSBO` retains each new solution with its own target. `OriginalTSeedA`, `OriginalWHO` and `OriginalArchOA`
+    store and evaluate the same corrected position. `OriginalTSeedA` also handles trees that produce a single seed.
+  + `OppoTWO` and `LevyTWO` keep the original teams intact during selection and evaluate corrected trial positions.
+    `LevyTWO` applies Levy flights to the selected teams.
+  + `OriginalFOA`, `DevFOA` and `WhaleFOA` transform random and trial positions into smell values once and
+    preserve encoded `starting_solutions` supplied to `solve()`.
 + Update docs, examples, and tests.
 
 

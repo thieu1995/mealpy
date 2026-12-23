@@ -4,6 +4,7 @@
 # Github: https://github.com/tunayalc
 # ----------------------------------------------%
 
+import numpy as np
 from mealpy.optimizer import Optimizer
 from mealpy.utils.opt_info import OptInfo, ScientificConcern
 
@@ -88,10 +89,8 @@ class OriginalTSeedA(Optimizer):
             
             pop_new = []
             rdx_list = self.sample_indexes_exclude_one(self.generator, self.pop_size, idx, n_samples=n_seeds, replace=True)
-            for jdx in range(n_seeds):
-                # Select a random tree 'r' different from 'i'
-                rdx = rdx_list[jdx]
-
+            # The sampler returns a scalar when a tree produces a single seed.
+            for rdx in np.atleast_1d(rdx_list):
                 # Create a new seed from the current tree
                 seed = self.pop[idx].solution.copy()
                 alpha = self.generator.uniform(-1, 1, self.problem.n_dims)  # Scaling factor
@@ -109,10 +108,10 @@ class OriginalTSeedA(Optimizer):
 
                 # Boundary enforcement and create new agent
                 pos_new = self.correct_solution(seed)
-                # agent = self.generate_empty_agent(pos_new)
-                pop_new.append(self.generate_empty_agent(pos_new))
+                agent = self.generate_empty_agent(pos_new)
+                pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
-                    pop_new[-1].target = self.get_target(seed)
+                    agent.target = self.get_target(agent.solution)
             # Update parallel
             if self.mode in self.AVAILABLE_MODES:
                 pop_new = self.update_target_for_population(pop_new)
