@@ -9,6 +9,24 @@ from mealpy.optimizer import Optimizer
 from mealpy.utils.opt_info import OptInfo
 
 
+def _rank_groups(pop_size, pb, idx):
+    """Return disjoint best, middle and worst candidate groups excluding the current rank."""
+    best_end = int(pb * pop_size)
+    worst_start = int(best_end + pop_size * (1 - 2 * pb))
+    best = list(set(range(best_end)) - {idx})
+    middle = list(set(range(best_end, worst_start)) - {idx})
+    worst = list(set(range(worst_start, pop_size)) - {idx})
+    if best and middle and worst:
+        return best, middle, worst
+
+    # Rounding or excluding a singleton can empty a group. Repartition the remaining
+    # ranks, reserving at least one peer for the middle and one for each end.
+    peers = list(range(pop_size))
+    peers.pop(idx)
+    size = max(1, min(best_end, (len(peers) - 1) // 2))
+    return peers[:size], peers[size:-size], peers[-size:]
+
+
 class DevGSKA(Optimizer):
     """
     Our developed version: Gaining Sharing Knowledge-based Algorithm (GSKA)
@@ -20,7 +38,8 @@ class DevGSKA(Optimizer):
     pop_size : int
         Number of population size, n: pop_size, m: clusters, in range [5, 10000]. Default is 100.
     pb : float
-        Percent of the best 0.1%, 0.8%, 0.1% (p in the paper), in range (0.0, 1.0). Default is 0.1.
+        Fraction of the population in each of the best and worst groups, in range (0.0, 0.5). Default is 0.1.
+        If a group is empty after excluding the current individual, the remaining ranks are repartitioned.
     kr : float
         Knowledge ratio, in range (0.0, 1.0). Default is 0.7.
 
@@ -59,13 +78,13 @@ class DevGSKA(Optimizer):
         Args:
             epoch (int): maximum number of iterations, default = 10000
             pop_size (int): number of population size, default = 100, n: pop_size, m: clusters
-            pb (float): percent of the best 0.1%, 0.8%, 0.1% (p in the paper), default = 0.1
+            pb (float): fraction in each of the best and worst groups, default = 0.1
             kr (float): knowledge ratio, default = 0.7
         """
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
-        self.pb = self.validator.check_float("pb", pb, (0, 1.0))
+        self.pb = self.validator.check_float("pb", pb, (0, 0.5))
         self.kr = self.validator.check_float("kr", kr, (0, 1.0))
         self.set_parameters(["epoch", "pop_size", "pb", "kr"])
         self.sort_flag = True
@@ -102,11 +121,10 @@ class DevGSKA(Optimizer):
                     pos_new = self.generator.uniform(self.problem.lb, self.problem.ub)
             else:  # junior gaining and sharing
                 if self.generator.uniform() <= self.kr:
-                    id1 = int(self.pb * self.pop_size)
-                    id2 = int(id1 + self.pop_size * (1 - 2 * self.pb))
-                    rand_best = self.generator.choice(list(set(range(0, id1)) - {idx}))
-                    rand_worst = self.generator.choice(list(set(range(id2, self.pop_size)) - {idx}))
-                    rand_mid = self.generator.choice(list(set(range(id1, id2)) - {idx}))
+                    best, middle, worst = _rank_groups(self.pop_size, self.pb, idx)
+                    rand_best = self.generator.choice(best)
+                    rand_worst = self.generator.choice(worst)
+                    rand_mid = self.generator.choice(middle)
                     if self.compare_target(self.pop[rand_mid].target, self.pop[idx].target, self.problem.minmax):
                         pos_new = self.pop[idx].solution + self.generator.uniform(0, 1, self.problem.n_dims) * \
                                   (self.pop[rand_best].solution - self.pop[rand_worst].solution + self.pop[rand_mid].solution - self.pop[idx].solution)
@@ -137,7 +155,8 @@ class OriginalGSKA(Optimizer):
     pop_size : int
         Number of population size, n: pop_size, m: clusters, in range [5, 10000]. Default is 100.
     pb : float
-        Percent of the best 0.1%, 0.8%, 0.1% (p in the paper), in range (0.0, 1.0). Default is 0.1.
+        Fraction of the population in each of the best and worst groups, in range (0.0, 0.5). Default is 0.1.
+        If a group is empty after excluding the current individual, the remaining ranks are repartitioned.
     kf : float
         Knowledge factor that controls the total amount of gained and shared knowledge added from others to the current
         individual during generations, in range (0.0, 1.0). Default is 0.5.
@@ -180,7 +199,7 @@ class OriginalGSKA(Optimizer):
         Args:
             epoch (int): maximum number of iterations, default = 10000
             pop_size (int): number of population size, default = 100, n: pop_size, m: clusters
-            pb (float): percent of the best   0.1%, 0.8%, 0.1% (p in the paper), default = 0.1
+            pb (float): fraction in each of the best and worst groups, default = 0.1
             kf (float): knowledge factor that controls the total amount of gained and shared knowledge added
                         from others to the current individual during generations, default = 0.5
             kr (float): knowledge ratio, default = 0.9
@@ -189,7 +208,7 @@ class OriginalGSKA(Optimizer):
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [5, 10000])
-        self.pb = self.validator.check_float("pb", pb, (0, 1.0))
+        self.pb = self.validator.check_float("pb", pb, (0, 0.5))
         self.kf = self.validator.check_float("kf", kf, (0, 1.0))
         self.kr = self.validator.check_float("kr", kr, (0, 1.0))
         self.kg = self.validator.check_int("kg", kg, [1, 1 + int(epoch / 2)])
@@ -218,6 +237,7 @@ class OriginalGSKA(Optimizer):
             # The random individual is for all dimension values
             rand_idx = self.generator.choice(list(set(range(0, self.pop_size)) - {previ, idx, nexti}))
             pos_new = self.pop[idx].solution.copy()
+            best, middle, worst = _rank_groups(self.pop_size, self.pb, idx)
 
             for j in range(0, self.problem.n_dims):
                 if j < dd:  # junior gaining and sharing
@@ -232,11 +252,9 @@ class OriginalGSKA(Optimizer):
                                           self.pop[idx].solution[j] - self.pop[rand_idx].solution[j])
                 else:  # senior gaining and sharing
                     if self.generator.uniform() <= self.kr:
-                        id1 = int(self.pb * self.pop_size)
-                        id2 = int(id1 + self.pop_size * (1 - 2 * self.pb))
-                        rand_best = self.generator.choice(list(set(range(0, id1)) - {idx}))
-                        rand_worst = self.generator.choice(list(set(range(id2, self.pop_size)) - {idx}))
-                        rand_mid = self.generator.choice(list(set(range(id1, id2)) - {idx}))
+                        rand_best = self.generator.choice(best)
+                        rand_worst = self.generator.choice(worst)
+                        rand_mid = self.generator.choice(middle)
                         if self.compare_target(self.pop[rand_mid].target, self.pop[idx].target, self.problem.minmax):
                             pos_new[j] = self.pop[idx].solution[j] + self.kf * \
                                          (self.pop[rand_best].solution[j] - self.pop[rand_worst].solution[j] +

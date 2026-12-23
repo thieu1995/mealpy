@@ -155,6 +155,14 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Fix population evaluation in `swarm`, `thread` and `process` modes for two optimizers.
   + `OriginalSOO` evaluates each stage separately, avoiding duplicate evaluations and mismatched population sizes.
   + `DevSSpiderA` evaluates all trial positions before selection and updates vibration intensity for accepted moves.
++ Fix crossover for low-dimensional problems.
+  + `OriginalCRO` and `OCRO` inherit a single coordinate from a randomly chosen parent in one dimension.
+  + `ImprovedNMRA` copies at least one coordinate from its partner, including in one and two dimensions.
+  + `OriginalSSpiderO` uses the two internal cuts in three dimensions and a single split in one or two dimensions
+    when segment crossover is requested.
++ `OriginalGSKA` and `DevGSKA` now require `0 < pb < 0.5` so the middle group has a positive share.
+  If rounding or excluding the current individual leaves a group empty, the remaining ranks are split into
+  three nonempty groups. This also supports `pop_size=10` with the default `pb=0.1`.
 + Update docs, examples, and tests.
 
 

@@ -147,16 +147,11 @@ class ImprovedNMRA(Optimizer):
         self.size_b = int(self.pop_size / 5)
 
     def crossover_random__(self, pop, g_best):
-        start_point = self.generator.integers(0, self.problem.n_dims / 2)
-        id1 = start_point
-        id2 = int(start_point + self.problem.n_dims / 3)
-        id3 = int(self.problem.n_dims)
-
+        start = self.generator.integers(0, max(1, self.problem.n_dims // 2))
+        end = start + max(1, self.problem.n_dims // 3)
         partner = pop[self.generator.integers(0, self.pop_size)].solution
         new_temp = g_best.solution.copy()
-        new_temp[0:id1] = g_best.solution[0:id1]
-        new_temp[id1:id2] = partner[id1:id2]
-        new_temp[id2:id3] = g_best.solution[id2:id3]
+        new_temp[start:end] = partner[start:end]
         return new_temp
 
     def evolve(self, epoch):

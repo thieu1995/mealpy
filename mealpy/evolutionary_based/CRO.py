@@ -119,6 +119,10 @@ class OriginalCRO(Optimizer):
 
     ### Crossover
     def multi_point_cross__(self, pos1, pos2):
+        if len(pos1) == 1:
+            # With no internal cut, inherit the single coordinate from either parent.
+            parent = pos1 if self.generator.random() < 0.5 else pos2
+            return self.correct_solution(parent.copy())
         p1, p2 = self.generator.choice(list(range(len(pos1))), 2, replace=False)
         start, end = min(p1, p2), max(p1, p2)
         pos_new = np.concatenate((pos1[:start], pos2[start:end], pos1[end:]), axis=0)

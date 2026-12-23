@@ -185,9 +185,10 @@ class OriginalSSpiderO(Optimizer):
             child1 = np.multiply(r, mom) + np.multiply((1 - r), dad)
             child2 = np.multiply(r, dad) + np.multiply((1 - r), mom)
 
-        elif id == 1:
-            id1 = self.generator.integers(1, int(self.problem.n_dims / 2))
-            id2 = int(id1 + self.problem.n_dims / 2)
+        elif id == 1 and self.problem.n_dims >= 3:
+            half = self.problem.n_dims // 2
+            id1 = self.generator.integers(1, max(2, half))
+            id2 = id1 + half
 
             child1[:id1] = mom[:id1]
             child1[id1:id2] = dad[id1:id2]
@@ -196,7 +197,7 @@ class OriginalSSpiderO(Optimizer):
             child2[:id1] = dad[:id1]
             child2[id1:id2] = mom[id1:id2]
             child2[id2:] = dad[id2:]
-        elif id == 2:
+        elif id in (1, 2):  # Fall back to a single split when two internal cuts cannot fit.
             temp = int(self.problem.n_dims / 2)
             child1[:temp] = mom[:temp]
             child1[temp:] = dad[temp:]
