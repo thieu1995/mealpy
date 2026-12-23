@@ -81,10 +81,11 @@ class OriginalEVO(Optimizer):
             eb = np.mean(fit_list)
             sl = (fit_list[idx] - self.g_best.target.fitness) / (self.g_worst.target.fitness - self.g_best.target.fitness + self.EPSILON)
 
-            pos_new1 = self.pop[idx].solution.copy()
-            pos_new2 = self.pop[idx].solution.copy()
+            # Trial updates include fractional steps even with integer bounds.
+            pos_new1 = np.array(self.pop[idx].solution, dtype=float)
+            pos_new2 = pos_new1.copy()
             if self.compare_fitness(eb, self.pop[idx].target.fitness, self.problem.minmax):
-                if self.generator.random() > sl:
+                if self.generator.random() > sl or sl == 0:
                     a1_idx = self.generator.integers(self.problem.n_dims)
                     a2_idx = self.generator.integers(0, self.problem.n_dims, size=a1_idx)
                     pos_new1[a2_idx] = self.g_best.solution[a2_idx]

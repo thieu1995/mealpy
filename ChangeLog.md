@@ -188,6 +188,14 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     `LevyTWO` applies Levy flights to the selected teams.
   + `OriginalFOA`, `DevFOA` and `WhaleFOA` transform random and trial positions into smell values once and
     preserve encoded `starting_solutions` supplied to `solve()`.
++ Fix exceptions in five optimizers. Seeded results can change for affected runs.
+  + `ABFO` restores the population size after removing duplicate solutions, including when the search space is smaller
+    than the population. Zero total fitness and `N_adapt=0` no longer cause division by zero.
+  + `OriginalAOO` draws one Lévy step per agent and dimension, and uses valid displacement ranges for negative upper bounds.
+  + `OriginalEVO` applies fractional updates in floating point before correcting discrete trial solutions.
+  + `OriginalNRO` uses each coordinate's Lévy step when updating the ion and retains fractional steps until correction.
+  + `OriginalTS` retains its current evaluated solution when all moves are filtered out. Optimizer history reports
+    zero exploration when population diversity is zero throughout the run.
 + Update docs, examples, and tests.
 
 

@@ -266,8 +266,9 @@ class ABFO(Optimizer):
 
     def update_step_size__(self, pop=None, idx=None):
         total_fitness = np.sum([agent.target.fitness for agent in pop])
-        step_size = self.step_start - (self.step_start - self.step_end) * pop[idx].target.fitness / total_fitness
-        step_size = step_size / self.pop[idx].nutrients if self.pop[idx].nutrients > 0 else step_size
+        fitness_ratio = pop[idx].target.fitness / total_fitness if total_fitness != 0 else 0.0
+        step_size = self.step_start - (self.step_start - self.step_end) * fitness_ratio
+        step_size = step_size / pop[idx].nutrients if pop[idx].nutrients > 0 else step_size
         return step_size
 
     def evolve(self, epoch):
@@ -294,32 +295,26 @@ class ABFO(Optimizer):
                         self.pop[idx].update(local_solution=pos_new.copy(), local_target=agent.target.copy())
                 else:
                     self.pop[idx].nutrients -= 1
-            if self.pop[idx].nutrients > max(self.N_split, int(self.N_split + (len(self.pop) - self.pop_size) / self.N_adapt)):
+            # Zero adaptation keeps both thresholds at their configured values.
+            adjustment = (len(self.pop) - self.pop_size) / self.N_adapt if self.N_adapt else 0.0
+            if self.pop[idx].nutrients > max(self.N_split, int(self.N_split + adjustment)):
                 tt = self.generator.normal(0, 1, self.problem.n_dims)
                 pos_new = tt * self.pop[idx].solution + (1 - tt) * (self.g_best.solution - self.pop[idx].solution)
                 pos_new = self.correct_solution(pos_new)
                 agent = self.generate_agent(pos_new)
                 self.pop.append(agent)
-            nut_min = min(self.N_adapt, int(self.N_adapt + (len(self.pop) - self.pop_size) / self.N_adapt))
+            adjustment = (len(self.pop) - self.pop_size) / self.N_adapt if self.N_adapt else 0.0
+            nut_min = min(self.N_adapt, int(self.N_adapt + adjustment))
             if self.pop[idx].nutrients < nut_min or self.generator.random() < self.p_eliminate:
                 self.pop[idx] = self.generate_agent()
-        ## Make sure the population does not have duplicates.
-        new_set = set()
-        for idx, obj in enumerate(self.pop):
-            if tuple(obj.solution.tolist()) in new_set:
-                self.pop.pop(idx)
-            else:
-                new_set.add(tuple(obj.solution.tolist()))
-        ## Balance the population by adding more agents or remove some agents
-        n_agents = len(self.pop) - self.pop_size
-        if n_agents < 0:
-            for idx in range(0, n_agents):
-                agent = self.generate_agent()
-                self.pop.append(agent)
-        elif n_agents > 0:
-            list_idx_removed = self.generator.choice(range(0, len(self.pop)), n_agents, replace=False)
-            pop_new = []
-            for idx in range(0, len(self.pop)):
-                if idx not in list_idx_removed:
-                    pop_new.append(self.pop[idx])
-            self.pop = pop_new
+        unique_agents = {}
+        for agent in self.pop:
+            unique_agents.setdefault(tuple(agent.solution), agent)
+        self.pop = list(unique_agents.values())
+        excess = len(self.pop) - self.pop_size
+        if excess < 0:
+            # A discrete search space can have fewer solutions than pop_size.
+            self.pop.extend(self.generate_population(-excess))
+        elif excess > 0:
+            removed = set(self.generator.choice(len(self.pop), excess, replace=False))
+            self.pop = [agent for idx, agent in enumerate(self.pop) if idx not in removed]

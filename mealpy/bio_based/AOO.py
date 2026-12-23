@@ -127,7 +127,9 @@ class OriginalAOO(Optimizer):
         # Eq. (3)
         c = (1.0 - epoch / self.epoch) ** 3
         # One Levy vector for every individual.
-        levy_steps = self.get_levy_flight_step(beta=1.5, multiplier=0.01, size=self.problem.n_dims, case=-1)
+        levy_steps = self.get_levy_flight_step(beta=1.5, multiplier=0.01, size=(self.pop_size, self.problem.n_dims), case=-1)
+        # Equations (7) and (11) use symmetric displacement ranges.
+        upper_magnitude = np.abs(self.problem.ub)
         pop_new = []
         for idx in range(self.pop_size):
             # ----------------------------------------------------------
@@ -161,7 +163,7 @@ class OriginalAOO(Optimizer):
                 if self.generator.random() > 0.5:
                     r = self.generator.random()
                     # Eq. (6)
-                    a = (self.problem.ub - np.abs(self.problem.ub * epoch * np.sin(2.0 * np.pi * r) / self.epoch))
+                    a = upper_magnitude * (1.0 - epoch / self.epoch * np.abs(np.sin(2.0 * np.pi * r)))
                     # Eq. (7)
                     random_vector = self.generator.uniform(-a, a)
                     rolling = ((mass * eccentricity + awn_length ** 2) / self.problem.n_dims * random_vector)
@@ -172,7 +174,7 @@ class OriginalAOO(Optimizer):
                 else:
                     r = self.generator.random()
                     # Eq. (11)
-                    b = (self.problem.ub - np.abs(self.problem.ub * epoch * np.cos(2.0 * np.pi * r) / self.epoch))
+                    b = upper_magnitude * (1.0 - epoch / self.epoch * np.abs(np.cos(2.0 * np.pi * r)))
                     # Eq. (12)
                     k = (0.5 + 0.5 * self.generator.random())
                     x = (3.0 * self.generator.random() / self.problem.n_dims)

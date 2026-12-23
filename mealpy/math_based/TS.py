@@ -81,8 +81,8 @@ class OriginalTS(Optimizer):
 
     def before_main_loop(self):
         self.x = self.g_best.solution.copy()
-        self.tabu_list = []
-        self.pop = []
+        self.tabu_list = [tuple(self.x)]
+        self.pop = [self.g_best.copy()]
 
     def evolve(self, epoch):
         """
@@ -105,6 +105,9 @@ class OriginalTS(Optimizer):
             list_candidates.append(agent)
             if self.mode not in self.AVAILABLE_MODES:
                 list_candidates[-1].target = self.get_target(pos_new)
+        if not list_candidates:
+            # Every proposal can be tabu or map back to the current solution.
+            return
         list_candidates = self.update_target_for_population(list_candidates)
         best_candidate, _ = self.get_best_agent(list_candidates, self.problem.minmax)
         self.x = best_candidate.solution
