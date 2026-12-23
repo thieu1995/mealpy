@@ -62,3 +62,34 @@ def test_ga_inversion_and_scramble_sort_cut_points():
         expected = child.copy()
         expected[2:8] = expected[2:8][::-1]
         assert np.array_equal(mutated, expected)
+
+
+def test_original_ga_improves_the_initial_population():
+    problem = {
+        "obj_func": lambda solution: np.sum(solution ** 2),
+        "bounds": FloatVar(lb=[-10] * 10, ub=[10] * 10),
+        "minmax": "min",
+        "log_to": None,
+    }
+    model = GA.OriginalGA(epoch=50, pop_size=20)
+    g_best = model.solve(problem, seed=1)
+    assert model.nfe_counter > 20
+    assert g_best.target.fitness < model.history.list_global_best_fit[0]
+
+
+@pytest.mark.parametrize("model_class", [GA.BaseGA, GA.OriginalGA, GA.SingleGA, GA.EliteSingleGA, GA.MultiGA, GA.EliteMultiGA])
+def test_ga_mutation_keeps_the_parents(model_class):
+    # The solution of an agent must still have the fitness that was calculated for it.
+    def objective_function(solution):
+        return np.sum((solution - np.arange(6)) ** 2)
+
+    problem = {
+        "obj_func": objective_function,
+        "bounds": FloatVar(lb=[-10] * 6, ub=[10] * 6),
+        "minmax": "min",
+        "log_to": None,
+    }
+    model = model_class(epoch=10, pop_size=20, pc=0.5, mutation="swap")
+    g_best = model.solve(problem, seed=1)
+    for agent in [g_best] + model.pop:
+        assert objective_function(agent.solution) == pytest.approx(agent.target.fitness)
