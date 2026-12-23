@@ -8,6 +8,20 @@ import numpy as np
 from mealpy.utils.target import Target
 
 
+def copy_state(value):
+    """
+    Copy a mutable piece of an agent's state so that a copied agent cannot rewrite the original one.
+
+    Args:
+        value: A solution, a Target, a kwargs value or any other attribute of an agent.
+    """
+    if isinstance(value, Target):
+        return value.copy()
+    if isinstance(value, (np.ndarray, list, dict, set)):
+        return value.copy()
+    return value
+
+
 class Agent:
     ID = 0
 
@@ -28,11 +42,21 @@ class Agent:
             setattr(self, key, value)
 
     def copy(self) -> 'Agent':
-        agent = Agent(self.solution, self.target.copy(), **self.kwargs)
-        # Copy any changes made to the attributes
-        for attr, value in vars(self).items():
-            if attr not in ['target', 'solution', 'id', 'kwargs']:
-                setattr(agent, attr, value)
+        # Copy mutable state: several optimizers mutate a copied agent's
+        # solution, velocity or local target in place, which must not rewrite
+        # the original agent -- e.g. HBO ended up reporting a fitness that
+        # did not belong to its returned solution.
+        solution = copy_state(self.solution)
+        target = copy_state(self.target)
+        # Copy the other attributes once, then reuse the same copy for the
+        # matching kwargs key so a copied attribute and its kwargs entry are
+        # the same object, and stay in sync with each other.
+        state = {attr: copy_state(value) for attr, value in vars(self).items()
+                 if attr not in ['target', 'solution', 'id', 'kwargs']}
+        kwargs = {key: state[key] for key in self.kwargs}
+        agent = Agent(solution, target, **kwargs)
+        for attr, value in state.items():
+            setattr(agent, attr, value)
         return agent
 
     def update_agent(self, solution: np.ndarray, target: Target) -> None:
