@@ -205,6 +205,7 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Preserve every variable when decoding bounds with repeated names. The first occurrence keeps its name and later
   occurrences receive unique suffixes without renaming caller-owned variables or replacing explicitly supplied names.
   The static decoder applies the same rules to both sequences and iterators.
++ Fix `Tuner.execute(n_jobs=1)` to run trials sequentially as documented (PR #298).
 + Update docs, examples, and tests.
 
 
