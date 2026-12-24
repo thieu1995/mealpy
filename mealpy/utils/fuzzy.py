@@ -17,9 +17,14 @@ class FuzzySystem:
 
     def triangular_membership(self, x, a, b, c):
         """Triangular membership function"""
-        if x <= a or x >= c:
+        if x < a or x > c:
             return 0
-        elif a < x <= b:
+        elif x == b:
+            # Peak of the triangle. This also covers the shoulder triangles
+            # used in fuzzify_iterations (a == b for "low", b == c for
+            # "high"), whose peak sits on the endpoint.
+            return 1
+        elif x < b:
             return (x - a) / (b - a)
         else:
             return (c - x) / (c - b)
