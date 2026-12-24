@@ -112,6 +112,16 @@ def test_tuner_parallel_trials_rebuild_state():
     assert model.pop_size == 10
 
 
+def test_tuner_n_jobs_one_runs_sequentially():
+    # n_jobs=1 is documented to execute sequentially, like MultiTask.
+    objective = Problem(bounds=FloatVar(lb=[-2.] * 3, ub=[2.] * 3), obj_func=np.sum, minmax="max", log_to=None)
+    model = BBO.OriginalBBO(epoch=1, pop_size=10)
+    tuner = Tuner(model, {"pop_size": [20]})
+    tuner.execute(objective, n_trials=2, n_jobs=1, verbose=False)
+    assert len(tuner.df_loss) == 2
+    assert model.pop_size == 10
+
+
 @pytest.mark.parametrize("para_grids",
                          [
                              ({"epoch": [10, 20], "pop_size": [50, 100]}),
