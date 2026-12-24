@@ -1,31 +1,14 @@
 import numpy as np
-import pytest
-from mealpy import FloatVar, Optimizer
+
+from mealpy import Optimizer
 from mealpy.swarm_based.EEFO import OriginalEEFO
 
 
-@pytest.fixture(scope="module")
-def problem():
-    def objective_function(solution):
-        return np.sum(solution ** 2)
+def test_eefo_returns_a_solution_with_float_fitness(sphere_problem):
+    model = OriginalEEFO(epoch=10, pop_size=20)
+    best = model.solve(sphere_problem, seed=42)
 
-    problem = {
-        "obj_func": objective_function,
-        "bounds": FloatVar(lb=[-10, -15, -4, -2, -8], ub=[10, 15, 12, 8, 20]),
-        "minmax": "min",
-        "log_to": None
-    }
-    return problem
-
-
-def test_EEFO_results(problem):
-    models = [
-        OriginalEEFO(epoch=10, pop_size=20)
-    ]
-    for model in models:
-        g_best = model.solve(problem)
-
-        assert isinstance(model, Optimizer)
-        assert isinstance(g_best.solution, np.ndarray)
-        assert len(g_best.solution) == len(model.problem.lb)
-        assert isinstance(g_best.target.fitness, (float, np.floating))
+    assert isinstance(model, Optimizer)
+    assert isinstance(best.solution, np.ndarray)
+    assert best.solution.shape == model.problem.lb.shape
+    assert isinstance(best.target.fitness, (float, np.floating))

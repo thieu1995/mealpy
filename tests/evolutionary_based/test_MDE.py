@@ -8,20 +8,6 @@ import numpy as np
 import pytest
 
 
-@pytest.fixture(scope="module")  # scope: Call only 1 time at the beginning
-def problem():
-    def objective_function(solution):
-        return np.sum(solution ** 2)
-
-    problem = {
-        "obj_func": objective_function,
-        "bounds": FloatVar(lb=[-10, -15, -4, -2, -8], ub=[10, 15, 12, 8, 20]),
-        "minmax": "min",
-        "log_to": None,
-    }
-    return problem
-
-
 MODELS = [MDE.OriginalMDE, MDE.DevMDE]
 
 
@@ -55,10 +41,10 @@ def make_model(cls, *values):
 
 
 @pytest.mark.parametrize("cls", MODELS)
-def test_MDE_results(problem, cls):
+def test_MDE_results(sphere_problem, cls):
     for pop_size in (9, 30):
         model = cls(epoch=20, pop_size=pop_size)
-        g_best = model.solve(problem)
+        g_best = model.solve(sphere_problem)
         assert isinstance(model, Optimizer)
         assert isinstance(g_best.solution, np.ndarray)
         assert len(g_best.solution) == len(model.problem.lb)
@@ -183,11 +169,11 @@ def test_MDE_integer_starting_solutions(cls):
 
 
 @pytest.mark.parametrize("cls", MODELS)
-def test_MDE_modes(problem, cls):
+def test_MDE_modes(sphere_problem, cls):
     results = []
     for mode in ("single", "swarm", "thread"):
         model = cls(epoch=10, pop_size=30)
-        model.solve(problem, mode=mode, n_workers=2, seed=5)
+        model.solve(sphere_problem, mode=mode, n_workers=2, seed=5)
         results.append((np.array([agent.solution for agent in model.pop]), model.nfe_counter))
     for population, nfe in results[1:]:
         np.testing.assert_array_equal(population, results[0][0])
@@ -195,9 +181,9 @@ def test_MDE_modes(problem, cls):
 
 
 @pytest.mark.parametrize("cls", MODELS)
-def test_MDE_seed_reproducibility(problem, cls):
-    g1 = cls(epoch=30, pop_size=30).solve(problem, seed=42)
-    g2 = cls(epoch=30, pop_size=30).solve(problem, seed=42)
+def test_MDE_seed_reproducibility(sphere_problem, cls):
+    g1 = cls(epoch=30, pop_size=30).solve(sphere_problem, seed=42)
+    g2 = cls(epoch=30, pop_size=30).solve(sphere_problem, seed=42)
     assert np.array_equal(g1.solution, g2.solution)
     assert g1.target.fitness == g2.target.fitness
 
@@ -236,20 +222,20 @@ def test_MDE_rejects_invalid_parameter_update(cls, pop_size):
 
 
 @pytest.mark.parametrize("cls", MODELS)
-def test_MDE_tuner_rejects_invalid_size_before_evaluation(problem, cls):
+def test_MDE_tuner_rejects_invalid_size_before_evaluation(sphere_problem, cls):
     def unexpected_evaluation(solution):
         pytest.fail("Invalid population size reached the objective function")
 
     tuner = Tuner(cls(epoch=1, pop_size=9), {"pop_size": [10]})
     with pytest.raises(ValueError, match="pop_size"):
-        tuner.execute(dict(problem, obj_func=unexpected_evaluation), verbose=False)
+        tuner.execute(dict(sphere_problem, obj_func=unexpected_evaluation), verbose=False)
 
 
 @pytest.mark.parametrize("cls", MODELS)
-def test_MDE_tuner_updates_population_size(problem, cls):
+def test_MDE_tuner_updates_population_size(sphere_problem, cls):
     model = cls(epoch=1, pop_size=9)
     tuner = Tuner(model, {"pop_size": [12, 30]})
-    tuner.execute(problem.copy(), verbose=False)
+    tuner.execute(sphere_problem.copy(), verbose=False)
     assert model.pop_size == 9 and model.pop is None
     assert len(tuner.algorithm.pop) == tuner.algorithm.pop_size == 30
     assert tuner.algorithm.n_sub == 10

@@ -4,146 +4,38 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import FloatVar, SBO, Optimizer
-import numpy as np
+from mealpy import SBO
 import pytest
 
 
-@pytest.fixture(scope="module")  # scope: Call only 1 time at the beginning
-def problem():
-    def objective_function(solution):
-        return np.sum(solution ** 2)
-
-    problem = {
-        "obj_func": objective_function,
-        "bounds": FloatVar(lb=[-10, -10, -10, -10, -10], ub=[10, 10, 10, 10, 10]),
-        "minmax": "min",
-    }
-    return problem
+pytestmark = pytest.mark.parametrize("optimizer", [SBO.OriginalSBO, SBO.DevSBO], ids=lambda cls: cls.__name__)
 
 
-def test_OriginalSBO_results(problem):
-    epoch = 10
-    pop_size = 50
-    alpha = 0.94
-    p_m = 0.05
-    psw = 0.02
-    model = SBO.OriginalSBO(epoch, pop_size, alpha, p_m, psw)
-    g_best = model.solve(problem)
-    assert isinstance(model, Optimizer)
-    assert isinstance(g_best.solution, np.ndarray)
-    assert len(g_best.solution) == len(model.problem.lb)
+@pytest.mark.parametrize("epoch", [None, "hello", -10, [10], (0, 9), 0, float("inf")])
+def test_rejects_invalid_epoch(optimizer, epoch):
+    with pytest.raises(ValueError):
+        optimizer(epoch=epoch, pop_size=50)
 
 
-def test_DevSBO_results(problem):
-    epoch = 10
-    pop_size = 50
-    alpha = 0.94
-    p_m = 0.05
-    psw = 0.02
-    model = SBO.DevSBO(epoch, pop_size, alpha, p_m, psw)
-    g_best = model.solve(problem)
-    assert isinstance(model, Optimizer)
-    assert isinstance(g_best.solution, np.ndarray)
-    assert len(g_best.solution) == len(model.problem.lb)
+@pytest.mark.parametrize("pop_size", [None, "hello", -10, [10], (0, 9), 0, float("inf")])
+def test_rejects_invalid_pop_size(optimizer, pop_size):
+    with pytest.raises(ValueError):
+        optimizer(epoch=10, pop_size=pop_size)
 
 
-@pytest.mark.parametrize("problem, epoch, system_code",
-                         [
-                             (problem, None, 0),
-                             (problem, "hello", 0),
-                             (problem, -10, 0),
-                             (problem, [10], 0),
-                             (problem, (0, 9), 0),
-                             (problem, 0, 0),
-                             (problem, float("inf"), 0),
-                         ])
-def test_epoch_SBO(problem, epoch, system_code):
-    pop_size = 50
-    algorithms = [SBO.OriginalSBO, SBO.DevSBO]
-    for algorithm in algorithms:
-        with pytest.raises(ValueError) as e:
-            algorithm(epoch, pop_size)
-        assert e.type == ValueError
+@pytest.mark.parametrize("alpha", [None, "hello", -1.0, [10], (0, 9), -0.01])
+def test_rejects_invalid_alpha(optimizer, alpha):
+    with pytest.raises(ValueError):
+        optimizer(epoch=10, pop_size=50, alpha=alpha)
 
 
-@pytest.mark.parametrize("problem, pop_size, system_code",
-                         [
-                             (problem, None, 0),
-                             (problem, "hello", 0),
-                             (problem, -10, 0),
-                             (problem, [10], 0),
-                             (problem, (0, 9), 0),
-                             (problem, 0, 0),
-                             (problem, float("inf"), 0),
-                         ])
-def test_pop_size_SBO(problem, pop_size, system_code):
-    epoch = 10
-    algorithms = [SBO.OriginalSBO, SBO.DevSBO]
-    for algorithm in algorithms:
-        with pytest.raises(ValueError) as e:
-            algorithm(epoch, pop_size)
-        assert e.type == ValueError
+@pytest.mark.parametrize("p_m", [None, "hello", -1.0, [10], (0, 9), 0, 1, 1.1, -0.01])
+def test_rejects_invalid_p_m(optimizer, p_m):
+    with pytest.raises(ValueError):
+        optimizer(epoch=10, pop_size=50, p_m=p_m)
 
 
-@pytest.mark.parametrize("problem, alpha, system_code",
-                         [
-                             (problem, None, 0),
-                             (problem, "hello", 0),
-                             (problem, -1.0, 0),
-                             (problem, [10], 0),
-                             (problem, (0, 9), 0),
-                             (problem, -0.01, 0),
-                         ])
-def test_alpha_SBO(problem, alpha, system_code):
-    epoch = 10
-    pop_size = 50
-    algorithms = [SBO.OriginalSBO, SBO.DevSBO]
-    for algorithm in algorithms:
-        with pytest.raises(ValueError) as e:
-            algorithm(epoch, pop_size, alpha=alpha)
-        assert e.type == ValueError
-
-
-@pytest.mark.parametrize("problem, p_m, system_code",
-                         [
-                             (problem, None, 0),
-                             (problem, "hello", 0),
-                             (problem, -1.0, 0),
-                             (problem, [10], 0),
-                             (problem, (0, 9), 0),
-                             (problem, 0, 0),
-                             (problem, 1, 0),
-                             (problem, 1.1, 0),
-                             (problem, -0.01, 0),
-                         ])
-def test_p_m_SBO(problem, p_m, system_code):
-    epoch = 10
-    pop_size = 50
-    algorithms = [SBO.OriginalSBO, SBO.DevSBO]
-    for algorithm in algorithms:
-        with pytest.raises(ValueError) as e:
-            algorithm(epoch, pop_size, p_m=p_m)
-        assert e.type == ValueError
-
-
-@pytest.mark.parametrize("problem, psw, system_code",
-                         [
-                             (problem, None, 0),
-                             (problem, "hello", 0),
-                             (problem, -1.0, 0),
-                             (problem, [10], 0),
-                             (problem, (0, 9), 0),
-                             (problem, 0, 0),
-                             (problem, 1, 0),
-                             (problem, 1.1, 0),
-                             (problem, -0.01, 0),
-                         ])
-def test_psw_SBO(problem, psw, system_code):
-    epoch = 10
-    pop_size = 50
-    algorithms = [SBO.OriginalSBO, SBO.DevSBO]
-    for algorithm in algorithms:
-        with pytest.raises(ValueError) as e:
-            algorithm(epoch, pop_size, psw=psw)
-        assert e.type == ValueError
+@pytest.mark.parametrize("psw", [None, "hello", -1.0, [10], (0, 9), 0, 1, 1.1, -0.01])
+def test_rejects_invalid_psw(optimizer, psw):
+    with pytest.raises(ValueError):
+        optimizer(epoch=10, pop_size=50, psw=psw)

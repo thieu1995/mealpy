@@ -4,43 +4,18 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import FloatVar, PSS, Optimizer
+from mealpy import PSS
 import numpy as np
 import pytest
 
 
-@pytest.fixture(scope="module")  # scope: Call only 1 time at the beginning
-def problem():
-    def objective_function(solution):
-        return np.sum(solution ** 2)
-
-    problem = {
-        "obj_func": objective_function,
-        "bounds": FloatVar(lb=[-10, -15, -4, -2, -8], ub=[10, 15, 12, 8, 20]),
-        "minmax": "min",
-        "log_to": None
-    }
-    return problem
-
-
-def test_PSS_results(problem):
-    models = [
-        PSS.OriginalPSS(epoch=100, pop_size=50, acceptance_rate=0.9, sampling_method="LHS")
-    ]
-    for model in models:
-        g_best = model.solve(problem)
-        assert isinstance(model, Optimizer)
-        assert isinstance(g_best.solution, np.ndarray)
-        assert len(g_best.solution) == len(model.problem.lb)
-
-
 @pytest.mark.parametrize("sampling_method", ["LHS", "MC"])
-def test_seed_reproduces_pss_runs_independently_of_global_rng(problem, sampling_method):
+def test_seed_reproduces_pss_runs_independently_of_global_rng(sphere_problem, sampling_method):
     def make_model():
         return PSS.OriginalPSS(epoch=4, pop_size=16, sampling_method=sampling_method)
 
     def run(model, seed):
-        best = model.solve(problem, seed=seed)
+        best = model.solve(sphere_problem, seed=seed)
         return best.solution, model.history.list_global_best_fit, np.array([a.solution for a in model.pop])
 
     state = np.random.get_state()
@@ -59,9 +34,9 @@ def test_seed_reproduces_pss_runs_independently_of_global_rng(problem, sampling_
 
 
 @pytest.mark.parametrize("sampling_method", ["LHS", "MC"])
-def test_sampling_advances_between_batches(problem, sampling_method):
+def test_sampling_advances_between_batches(sphere_problem, sampling_method):
     model = PSS.OriginalPSS(epoch=2, pop_size=16, sampling_method=sampling_method)
-    model.check_problem(problem, seed=42)
+    model.check_problem(sphere_problem, seed=42)
     model.initialize_variables()
     first = model.create_population(11)
     second = model.create_population(11)

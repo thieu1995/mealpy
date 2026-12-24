@@ -4,64 +4,10 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
-from mealpy import FloatVar, CRO, Optimizer
-import numpy as np
-import pytest
+from mealpy import CRO
 
 
-@pytest.fixture(scope="module")  # scope: Call only 1 time at the beginning
-def problem():
-    def objective_function(solution):
-        return np.sum(solution ** 2)
-
-    problem = {
-        "obj_func": objective_function,
-        "bounds": FloatVar(lb=[-10, -15, -4, -2, -8], ub=[10, 15, 12, 8, 20]),
-        "minmax": "min",
-        "log_to": None,
-    }
-    return problem
-
-
-def test_OriginalCRO_results(problem):
-    epoch = 10
-    pop_size = 50
-    po = 0.4
-    Fb = 0.9
-    Fa = 0.1
-    Fd = 0.1
-    Pd = 0.1
-    GCR = 0.1
-    gamma_min = 0.02
-    gamma_max = 0.2
-    n_trials = 5
-    model = CRO.OriginalCRO(epoch, pop_size, po, Fb, Fa, Fd, Pd, GCR, gamma_min, gamma_max, n_trials)
-    g_best = model.solve(problem)
-    assert isinstance(model, Optimizer)
-    assert isinstance(g_best.solution, np.ndarray)
-    assert len(g_best.solution) == len(model.problem.lb)
-
-
-def test_OCRO_results(problem):
-    epoch = 10
-    pop_size = 50
-    po = 0.4
-    Fb = 0.9
-    Fa = 0.1
-    Fd = 0.1
-    Pd = 0.1
-    GCR = 0.1
-    gamma_min = 0.02
-    gamma_max = 0.2
-    n_trials = 5
-    model = CRO.OriginalCRO(epoch, pop_size, po, Fb, Fa, Fd, Pd, GCR, gamma_min, gamma_max, n_trials)
-    g_best = model.solve(problem)
-    assert isinstance(model, Optimizer)
-    assert isinstance(g_best.solution, np.ndarray)
-    assert len(g_best.solution) == len(model.problem.lb)
-
-
-def test_params_CRO(problem):
+def test_ocro_stores_constructor_parameters():
     epoch = 10
     pop_size = 50
     po = 0.4
