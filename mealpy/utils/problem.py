@@ -70,6 +70,19 @@ class Problem:
             raise ValueError(f"Invalid bounds. All variables in bounds should be an instance of {self.SUPPORTED_VARS}")
         # Each occurrence needs its own generator, even when the caller reuses a variable.
         self._bounds = [deepcopy(bound) for bound in bounds]
+        # decode_solution() returns a dict keyed by variable name, so repeated
+        # names (e.g. two FloatVars with the default name) would silently drop
+        # all but the last variable. Give the copies unique names instead;
+        # names the caller chose explicitly keep priority over generated ones.
+        explicit_names = {bound.name for bound in self._bounds}
+        seen_names = set()
+        for bound in self._bounds:
+            if bound.name in seen_names:
+                suffix = 2
+                while f"{bound.name}_{suffix}" in seen_names | explicit_names:
+                    suffix += 1
+                bound.name = f"{bound.name}_{suffix}"
+            seen_names.add(bound.name)
         self.lb = np.concatenate([bound.lb for bound in self._bounds])
         self.ub = np.concatenate([bound.ub for bound in self._bounds])
         self.n_dims = len(self.lb)
@@ -118,6 +131,9 @@ class Problem:
 
     @staticmethod
     def decode_solution_with_bounds(x, bounds):
+        names = [var.name for var in bounds]
+        if len(set(names)) != len(names):
+            raise ValueError(f"Invalid bounds. Variable names should be unique for decoding, got duplicate names in {names}.")
         x_new, n_vars = {}, 0
         for idx, var in enumerate(bounds):
             temp = var.decode(x[n_vars:n_vars + var.n_vars])

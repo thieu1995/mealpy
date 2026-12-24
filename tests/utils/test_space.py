@@ -204,3 +204,31 @@ def test_decoded_best_mask_matches_evaluated_fitness(var_class):
     for _ in range(10):
         np.testing.assert_array_equal(problem.decode_solution(best.solution)["mask"], best.solution)
         assert problem.obj_func(best.solution) == best.target.fitness
+
+
+def test_problem_with_duplicate_variable_names_decodes_every_variable():
+    # Both variables keep the default name "float"; decoding used to return
+    # only the second one because the result dict is keyed by variable name.
+    problem = Problem(bounds=[FloatVar(lb=0., ub=1.), FloatVar(lb=10., ub=20.)])
+    decoded = problem.decode_solution(np.array([0.5, 15.]))
+    assert list(decoded.values()) == [0.5, 15.]
+    assert [bound.name for bound in problem.bounds] == list(decoded)
+
+
+def test_problem_renaming_duplicate_names_keeps_explicit_names():
+    problem = Problem(bounds=[
+        FloatVar(lb=0., ub=1., name="x"),
+        FloatVar(lb=0., ub=1., name="x"),
+        FloatVar(lb=0., ub=1., name="x_2"),
+    ])
+    names = [bound.name for bound in problem.bounds]
+    assert len(set(names)) == 3
+    assert names[0] == "x" and names[2] == "x_2"
+    decoded = problem.decode_solution(np.array([0.1, 0.2, 0.3]))
+    assert list(decoded.values()) == [0.1, 0.2, 0.3]
+
+
+def test_decode_solution_with_bounds_rejects_duplicate_names():
+    bounds = [FloatVar(lb=0., ub=1.), FloatVar(lb=10., ub=20.)]
+    with pytest.raises(ValueError, match="duplicate"):
+        Problem.decode_solution_with_bounds(np.array([0.5, 15.]), bounds)
