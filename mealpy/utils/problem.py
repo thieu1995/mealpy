@@ -70,6 +70,8 @@ class Problem:
             raise ValueError(f"Invalid bounds. All variables in bounds should be an instance of {self.SUPPORTED_VARS}")
         # Each occurrence needs its own generator, even when the caller reuses a variable.
         self._bounds = [deepcopy(bound) for bound in bounds]
+        for bound, name in zip(self._bounds, self._unique_bound_names(self._bounds)):
+            bound.name = name
         self.lb = np.concatenate([bound.lb for bound in self._bounds])
         self.ub = np.concatenate([bound.ub for bound in self._bounds])
         self.n_dims = len(self.lb)
@@ -117,14 +119,37 @@ class Problem:
         return np.array(x_new)
 
     @staticmethod
+    def _unique_bound_names(bounds):
+        names = [var.name for var in bounds]
+        reserved = set(names)
+        if len(reserved) == len(names):
+            return names
+
+        used = set()
+        next_suffix = {}
+        for idx, name in enumerate(names):
+            if name in used:
+                suffix = next_suffix.get(name, 2)
+                candidate = f"{name}_{suffix}"
+                while candidate in reserved or candidate in used:
+                    suffix += 1
+                    candidate = f"{name}_{suffix}"
+                names[idx] = candidate
+                next_suffix[name] = suffix + 1
+            used.add(names[idx])
+        return names
+
+    @staticmethod
     def decode_solution_with_bounds(x, bounds):
+        # Materialize once so caller-provided iterators are decoded in full.
+        bounds = tuple(bounds)
         x_new, n_vars = {}, 0
-        for idx, var in enumerate(bounds):
+        for name, var in zip(Problem._unique_bound_names(bounds), bounds):
             temp = var.decode(x[n_vars:n_vars + var.n_vars])
             if var.n_vars == 1:
-                x_new[var.name] = temp[0]
+                x_new[name] = temp[0]
             else:
-                x_new[var.name] = temp
+                x_new[name] = temp
             n_vars += var.n_vars
         return x_new
 
@@ -158,6 +183,9 @@ class Problem:
     def decode_solution(self, x: np.ndarray) -> Dict:
         """
         Decode the encoded solution to real-world solution
+
+        The first occurrence of a variable name keeps its name. Repeated names receive
+        suffixes such as `_2`, skipping names already supplied in the bounds.
 
         Args:
             x (np.ndarray): The real-value solution

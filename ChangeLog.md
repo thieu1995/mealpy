@@ -202,6 +202,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Validate the number of weights in `Target` and `Target.calculate_fitness()` after flattening array-like weights
   (PR #296). Both accept default weights of one and broadcast scalar weights, including zero-dimensional NumPy arrays.
   Recalculating fitness also updates the stored weights so copies retain the same fitness.
++ Preserve every variable when decoding bounds with repeated names. The first occurrence keeps its name and later
+  occurrences receive unique suffixes without renaming caller-owned variables or replacing explicitly supplied names.
+  The static decoder applies the same rules to both sequences and iterators.
 + Update docs, examples, and tests.
 
 

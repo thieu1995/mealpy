@@ -204,3 +204,35 @@ def test_decoded_best_mask_matches_evaluated_fitness(var_class):
     for _ in range(10):
         np.testing.assert_array_equal(problem.decode_solution(best.solution)["mask"], best.solution)
         assert problem.obj_func(best.solution) == best.target.fitness
+
+
+def test_duplicate_bound_names_preserve_explicit_suffixes_and_caller_variables():
+    shared = FloatVar(lb=0., ub=10., name="x")
+    bounds = [shared, shared, IntegerVar(lb=0, ub=10, name="x_2"), shared]
+    problem = Problem(bounds=bounds)
+    decoded = problem.decode_solution(np.array([1.5, 2.5, 3., 4.5]))
+
+    assert [bound.name for bound in bounds] == ["x", "x", "x_2", "x"]
+    assert [bound.name for bound in problem.bounds] == ["x", "x_3", "x_2", "x_4"]
+    assert list(decoded.items()) == [("x", 1.5), ("x_3", 2.5), ("x_2", 3), ("x_4", 4.5)]
+
+
+@pytest.mark.parametrize("as_iterator", [False, True])
+@pytest.mark.parametrize("names", [("x", "x"), ("x", "label")])
+def test_decode_solution_with_bounds_preserves_mixed_values_from_iterables(names, as_iterator):
+    bounds = [FloatVar(lb=(0., 0.), ub=(10., 10.), name=names[0]), StringVar(("red", "blue"), name=names[1])]
+    solution = Problem.encode_solution_with_bounds([[1.5, 2.5], "blue"], bounds)
+    provided = iter(bounds) if as_iterator else bounds
+    decoded = Problem.decode_solution_with_bounds(solution, provided)
+
+    second = "x_2" if names[1] == "x" else "label"
+    assert list(decoded) == ["x", second]
+    np.testing.assert_array_equal(decoded["x"], [1.5, 2.5])
+    assert decoded[second] == "blue"
+    assert [bound.name for bound in bounds] == list(names)
+
+
+def test_decode_after_bounds_are_renamed_keeps_both_values():
+    problem = Problem(bounds=[FloatVar(name="left"), FloatVar(name="right")])
+    problem.bounds[1].name = "left"
+    assert problem.decode_solution(np.array([1.5, 2.5])) == {"left": 1.5, "left_2": 2.5}
