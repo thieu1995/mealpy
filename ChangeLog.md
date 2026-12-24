@@ -199,6 +199,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Fix nested `Termination` criteria and logging options. Direct arguments override dictionary values, including
   `None` to disable a criterion. Stopping messages use the configured termination logger, and termination
   loggers with different destinations keep separate handlers (PR #295).
++ Validate the number of weights in `Target` and `Target.calculate_fitness()` after flattening array-like weights
+  (PR #296). Both accept default weights of one and broadcast scalar weights, including zero-dimensional NumPy arrays.
+  Recalculating fitness also updates the stored weights so copies retain the same fitness.
 + Update docs, examples, and tests.
 
 

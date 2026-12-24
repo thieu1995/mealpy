@@ -13,7 +13,7 @@ class Target:
     SUPPORTED_ARRAY = [tuple, list, np.ndarray]
 
     def __init__(self, objectives: Union[List, Tuple, np.ndarray, int, float] = None,
-                 weights: Union[List, Tuple, np.ndarray] = None) -> None:
+                 weights: Union[List, Tuple, np.ndarray, numbers.Number] = None) -> None:
         """
         Initialize the Target with a list of objectives and a fitness value.
 
@@ -23,8 +23,7 @@ class Target:
         """
         self._objectives, self._weights, self._fitness = None, None, None
         self.set_objectives(objectives)
-        self.set_weights(weights)
-        self.calculate_fitness(self.weights)
+        self.calculate_fitness(weights)
 
     def copy(self) -> 'Target':
         return Target(self.objectives, self.weights)
@@ -52,42 +51,38 @@ class Target:
         return self._weights
 
     def set_weights(self, weights):
+        self._weights = self._normalize_weights(weights)
+
+    def _normalize_weights(self, weights):
+        n_objectives = len(self.objectives)
         if weights is None:
-            weights = np.ones(len(self.objectives))
-        else:
-            if type(weights) not in self.SUPPORTED_ARRAY:
-                if isinstance(weights, numbers.Number):
-                    weights = [weights, ] * len(self.objectives)
-                else:
-                    raise ValueError(f"Invalid weights. It should be a list, tuple, np.ndarray.")
+            return np.ones(n_objectives)
+        if isinstance(weights, np.ndarray) and weights.ndim == 0:
+            weights = weights.item()
+        if isinstance(weights, numbers.Number):
+            return np.full(n_objectives, weights)
+        if type(weights) in self.SUPPORTED_ARRAY:
             weights = np.array(weights).flatten()
-            if len(weights) != len(self.objectives):
-                raise ValueError(f"`weights` length {len(weights)} does not match "
-                                 f"number of objectives {len(self.objectives)}.")
-        self._weights = weights
+            if weights.size != n_objectives:
+                raise ValueError(f"`weights` length {weights.size} does not match number of objectives {n_objectives}.")
+            return weights
+        raise ValueError("Invalid weights. Expected None, a number, a list, a tuple, or a NumPy array.")
 
     @property
     def fitness(self):
         """Returns the fitness value."""
         return self._fitness
 
-    def calculate_fitness(self, weights: Union[List, Tuple, np.ndarray]) -> None:
+    def calculate_fitness(self, weights: Union[List, Tuple, np.ndarray, numbers.Number, None]) -> None:
         """
-        Calculates the fitness value of the solution based on the provided weights.
-
-        Parameters:
-            weights (list): The weights for the objectives.
-
-        Returns:
-            float: The fitness value of the solution.
+        Update the stored weights and scalar fitness together.
+        None assigns weight 1 to every objective. A scalar is broadcast to all objectives.
+        Array-like weights are flattened and must supply one weight per objective.
         """
-        # Calculate the weighted sum of the objectives. A mismatched
-        # weights length is an error (as with `obj_weights` in Problem),
-        # not a reason to silently fall back to equal weights.
-        if type(weights) not in self.SUPPORTED_ARRAY or len(weights) != len(self.objectives):
-            raise ValueError(f"`weights` length {len(weights) if hasattr(weights, '__len__') else 'invalid'} "
-                             f"does not match number of objectives {len(self.objectives)}.")
-        self._fitness = np.dot(weights, self.objectives)
+        normalized = self._normalize_weights(weights)
+        fitness = np.dot(normalized, self.objectives)
+        self._weights = normalized
+        self._fitness = fitness
 
     def __str__(self):
         return f"Objectives: {self.objectives}, Fitness: {self.fitness}"
