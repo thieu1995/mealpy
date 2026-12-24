@@ -1,95 +1,49 @@
 #!/usr/bin/env python
-# Created by "Thieu" at 10:50, 17/06/2022 ----------%                                                                               
-#       Email: nguyenthieu2102@gmail.com            %                                                    
-#       Github: https://github.com/thieu1995        %                         
+# Created by "Thieu" at 10:50, 17/06/2022 ----------%
+#       Email: nguyenthieu2102@gmail.com            %
+#       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
+"""Compare sequential evaluation and process workers for Keras forecast tuning.
+
+Use the same forecasting problem, search budget, and seed in both modes.
+Each candidate trains its own network. Single mode evaluates candidates
+sequentially, while process mode distributes evaluation across workers.
+Search trajectories can differ between these modes because they update the
+population at different times.
+
+The table records validation error and elapsed time. The short budget
+keeps the example runnable and illustrates that worker startup can matter.
+"""
+
 from pathlib import Path
+from time import perf_counter
+
 from pandas import DataFrame
-from mealpy.swarm_based import WOA
-from timeseries_util import decode_solution, generate_loss_value, generate_data
-from sklearn.preprocessing import LabelEncoder
-import time
-import numpy as np
-np.random.seed(12345)
+
+from mealpy import WOA
+
+if __package__:
+    from .timeseries_util import ForecastTuningProblem, generate_data
+else:
+    from timeseries_util import ForecastTuningProblem, generate_data
 
 
-def fitness_function(solution, data):
-    structure = decode_solution(solution, data)
-    fitness = generate_loss_value(structure, data)
-    return fitness
+def main():
+    training, validation, _ = generate_data()
+    problem = ForecastTuningProblem(training, validation)
+    rows = []
+    for mode in ("single", "process"):
+        start = perf_counter()
+        optimizer = WOA.OriginalWOA(epoch=2, pop_size=10)
+        best = optimizer.solve(problem, mode=mode, n_workers=2, seed=42)
+        rows.append({"mode": mode, "validation_mse": best.target.fitness, "seconds": perf_counter() - start})
+    results = DataFrame(rows)
+    destination = Path("history") / "forecast_tuning_by_mode.csv"
+    destination.parent.mkdir(exist_ok=True)
+    results.to_csv(destination, index=False)
+    print(results.to_string(index=False))
 
 
 if __name__ == "__main__":
-
-    # LABEL ENCODER
-    OPT_ENCODER = LabelEncoder()
-    OPT_ENCODER.fit(['SGD', 'RMSprop', 'Adagrad', 'Adadelta', 'Adam', 'Adamax', 'Nadam'])  # domain range ==> 7 values
-
-    WOI_ENCODER = LabelEncoder()
-    WOI_ENCODER.fit(['uniform', 'lecun_uniform', 'normal', 'zero', 'glorot_normal', 'glorot_uniform', 'he_normal', 'he_uniform'])
-
-    ACT_ENCODER = LabelEncoder()
-    ACT_ENCODER.fit(['softmax', 'softplus', 'softsign', 'relu', 'tanh', 'sigmoid', 'hard_sigmoid', 'linear'])
-
-    DATA = generate_data()
-    DATA["OPT_ENCODER"] = OPT_ENCODER
-    DATA["WOI_ENCODER"] = WOI_ENCODER
-    DATA["ACT_ENCODER"] = ACT_ENCODER
-
-    model_name = "WOA"
-    N_TRIALS = 1
-    LB = [1, 5, 0, 0.01, 0, 0, 5]
-    UB = [3.99, 20.99, 6.99, 0.5, 7.99, 7.99, 50]
-    epoch = 50
-    pop_size = 20
-    mode_names = ["single", "swarm", "thread", "process"]
-
-    PATH_ERROR = "history/error/" + model_name + "/"
-    PATH_BEST_FIT = "history/best_fit/"
-    Path(PATH_ERROR).mkdir(parents=True, exist_ok=True)
-    Path(PATH_BEST_FIT).mkdir(parents=True, exist_ok=True)
-
-    ## Run model
-    best_fit_full = {}
-    best_fit_columns = []
-    list_total_time = []
-
-    for mode_name in mode_names:
-        error_full = {}
-        error_columns = []
-        best_fit_list = []
-
-        for id_trial in range(1, N_TRIALS + 1):
-            time_start = time.perf_counter()
-            problem = {
-                "fit_func": fitness_function,
-                "lb": LB,
-                "ub": UB,
-                "minmax": "min",
-                "log_to": None,
-                "save_population": False,
-                "data": DATA,
-            }
-            model = WOA.OriginalWOA(epoch, pop_size)
-            _, best_fitness = model.solve(problem, mode=mode_name)
-            time_end = time.perf_counter() - time_start
-
-            temp = f"trial_{id_trial}"
-            error_full[temp] = model.history.list_global_best_fit
-            error_columns.append(temp)
-            best_fit_list.append(best_fitness)
-
-            list_total_time.append([mode_name, id_trial, time_end])
-
-        df = DataFrame(error_full, columns=error_columns)
-
-        df.to_csv(f"{PATH_ERROR}{len(LB)}D_{model_name}_{mode_name}_mlp_paras_tuning_error.csv", header=True, index=False)
-        best_fit_full[mode_name] = best_fit_list
-        best_fit_columns.append(mode_name)
-
-    df = DataFrame(best_fit_full, columns=best_fit_columns)
-    df.to_csv(f"{PATH_BEST_FIT}/{len(LB)}D_{model_name}_mlp_paras_tuning_best_fit.csv", header=True, index=False)
-
-    df_time = DataFrame(np.array(list_total_time), columns=["mode", "trial", "total_time"])
-    df_time.to_csv(f"{PATH_BEST_FIT}/{len(LB)}D_{model_name}_mlp_paras_tuning_total_time.csv", header=True, index=False)
+    main()

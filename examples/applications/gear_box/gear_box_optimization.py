@@ -1,5 +1,4 @@
 
-from tkinter import W
 from mealpy import FloatVar, WOA, GOA, GWO
 import numpy as np
 

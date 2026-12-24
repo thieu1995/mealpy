@@ -4,111 +4,85 @@
 #       Github: https://github.com/thieu1995        %                         
 # --------------------------------------------------%
 
+"""Implement an optimizer using MEALPY's population and agent lifecycle.
+
+Subclass Optimizer and register the parameters you accept in __init__ so
+MEALPY can inspect them and reconstruct the model for utilities like Tuner.
+initialize_variables runs once per solve, before the population is
+initialized. The inherited initialization supports both generated agents
+and starting_solutions supplied by the caller.
+
+This teaching algorithm starts each epoch with the population sorted by
+fitness. It occasionally replaces one lower-ranked agent with a random
+restart, moves the other lower-ranked agents around the current best, and
+nudges the higher-ranked agents toward that best. The step size shrinks
+over time. MEALPY calls evolve with a one-based epoch counter.
+
+correct_solution enforces the problem bounds. generate_agent evaluates
+the corrected candidate and attaches its Target. get_better_agent uses the
+problem's minmax setting when choosing between the candidate and the
+incumbent. The example uses sequential evaluation for its in-place updates.
+"""
+
 import numpy as np
-from mealpy.optimizer import Optimizer
+
+from mealpy import FloatVar, Optimizer
 
 
 class MyAlgorithm(Optimizer):
-    """
-    This is an example how to build new optimizer
+    """Update a sorted population with random restarts and moves toward its best agent."""
 
-    Notes
-    ~~~~~
-    + Read more at: https://mealpy.readthedocs.io/en/latest/pages/build_new_optimizer.html
-    """
-
-    def __init__(self, epoch=10000, pop_size=100, m_clusters=2, p1=0.75, **kwargs):
-        """
-        Args:
-
-            epoch (int): maximum number of iterations, default = 10000
-            pop_size (int): number of population size, default = 100
-            m_clusters (int): number of clusters
-            p1 (float): the probability of updating the worst solution
-        """
+    def __init__(self, epoch=50, pop_size=50, m_clusters=2, p1=0.75, **kwargs):
         super().__init__(**kwargs)
         self.epoch = self.validator.check_int("epoch", epoch, [1, 100000])
         self.pop_size = self.validator.check_int("pop_size", pop_size, [10, 10000])
         self.m_clusters = self.validator.check_int("m_clusters", m_clusters, [2, 5])
-        self.p1 = self.validator.check_float("p1", p1, (0, 1.0))
-
-        self.nfe_per_epoch = self.pop_size
+        self.p1 = self.validator.check_float("p1", p1, (0, 1))
+        self.set_parameters(["epoch", "pop_size", "m_clusters", "p1"])
         self.sort_flag = True
-        # Determine to sort the problem or not in each epoch
-        ## if True, the problem always sorted with fitness value increase
-        ## if False, the problem is not sorted
+        self.is_parallelizable = False
 
     def initialize_variables(self):
-        """
-        This is method is called before initialization() method.
-        Returns:
-
-        """
-        ## Support variables
-        self.n_agents = int(self.pop_size / self.m_clusters)
-        self.space = self.problem.ub - self.problem.lb
-
-    def initialization(self):
-        """
-        Override this method if needed. But the first 2 lines of code is required.
-        """
-        ### Required code
-        if self.pop is None:
-            self.pop = self.create_population(self.pop_size)
-
-        ### Your additional code can be implemented here
-        self.mean_pos = np.mean([agent[self.ID_POS] for agent in self.pop])
+        self.n_agents = self.pop_size // self.m_clusters
+        self.span = self.problem.ub - self.problem.lb
 
     def evolve(self, epoch):
-        """
-        You can do everything in this function (i.e., Loop through the population multiple times)
+        step_size = 1 - epoch / self.epoch
+        best_position = self.pop[0].solution.copy()
 
-        Args:
-            epoch (int): The current iteration
-        """
-        epxilon = 1 - 1 * (epoch + 1) / self.epoch      # The epxilon in each epoch is changing based on this equation
+        # Restart one lower-ranked agent to restore variety in the population.
+        if self.generator.random() < self.p1:
+            index = self.generator.integers(self.n_agents, self.pop_size)
+            self.pop[index] = self.generate_agent()
 
-        ## 1. Replace the almost worst agent by random agent
-        if np.random.uniform() < self.p1:
-            idx = np.random.randint(self.n_agents, self.pop_size)
-            solution_new = self.create_solution(self.problem.lb, self.problem.ub)
-            self.pop[idx] = solution_new
-
-        ## 2. Replace all bad solutions by current_best + noise
-        for idx in range(self.n_agents, self.pop_size):
-            pos_new = self.pop[0][self.ID_POS] + epxilon * self.space * np.random.normal(0, 1)
-            pos_new = self.amend_position(pos_new, self.problem.lb, self.problem.ub)
-            fit_new = self.get_target_wrapper(pos_new)
-            if self.compare_agent([pos_new, fit_new], self.pop[idx]):
-                self.pop[idx] = [pos_new, fit_new]
-
-        ## 3. Move all good solutions toward current best solution
-        for idx in range(0, self.n_agents):
-            if idx == 0:
-                pos_new = self.pop[idx][self.ID_POS] + epxilon * self.space * np.random.uniform(0, 1)
+        for index, current in enumerate(self.pop):
+            # Explore around the best with lower-ranked agents and move the others toward it.
+            if index >= self.n_agents:
+                candidate = best_position + step_size * self.span * self.generator.normal(size=self.problem.n_dims)
+            elif index == 0:
+                candidate = best_position + step_size * self.span * self.generator.random(self.problem.n_dims)
             else:
-                pos_new = self.pop[idx][self.ID_POS] + epxilon * self.space * (self.pop[0][self.ID_POS] - self.pop[idx][self.ID_POS])
-            pos_new = self.amend_position(pos_new, self.problem.lb, self.problem.ub)
-            fit_new = self.get_target_wrapper(pos_new)
-            if self.compare_agent([pos_new, fit_new], self.pop[idx]):
-                self.pop[idx] = [pos_new, fit_new]
-
-        ## Do additional works here if needed.
+                candidate = current.solution + step_size * (best_position - current.solution)
+            # Evaluate the corrected proposal before comparing it with the current agent.
+            trial = self.generate_agent(self.correct_solution(candidate))
+            self.pop[index] = self.get_better_agent(trial, current, self.problem.minmax)
 
 
-## Time to test our new optimizer
-def fitness(solution):
-    return np.sum(solution**2)
+def sphere(solution):
+    return np.sum(solution ** 2)
 
-problem_dict1 = {
-    "fit_func": fitness,
-    "lb": [-100, ]*100,
-    "ub": [100, ]*100,
-    "minmax": "min",
-}
 
-epoch = 50
-pop_size = 50
-model = MyAlgorithm(epoch, pop_size)
-best_position, best_fitness = model.solve(problem_dict1)
-print(f"Solution: {best_position}, Fitness: {best_fitness}")
+def main():
+    problem = {
+        "obj_func": sphere,
+        "bounds": FloatVar(lb=[-10.0] * 5, ub=[10.0] * 5),
+        "minmax": "min",
+        "log_to": None,
+    }
+    model = MyAlgorithm()
+    best = model.solve(problem, seed=42)
+    print(f"Best solution = {best.solution}, fitness = {best.target.fitness:.6g}")
+
+
+if __name__ == "__main__":
+    main()

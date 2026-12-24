@@ -4,43 +4,53 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-# https://machinelearningmastery.com/display-deep-learning-model-training-history-in-keras/
+"""Train a Keras binary classifier with backpropagation.
 
-# Visualize training history
-from keras.models import Sequential
-from keras.layers import Dense
+This example trains a multilayer perceptron on the bundled scikit-learn
+breast cancer dataset. The hidden layers use ReLU, and the single sigmoid
+output represents the probability of the positive class. A probability of
+at least 0.5 maps to class 1.
+
+Backpropagation and Adam minimize binary cross-entropy. The plots compare
+training and validation accuracy and loss by epoch. The printed test
+score comes from a separate held-out split.
+
+Background tutorial
+https://machinelearningmastery.com/display-deep-learning-model-training-history-in-keras/
+"""
+
+import keras
 import matplotlib.pyplot as plt
-import numpy
+import numpy as np
 
-# load pima indians dataset
-dataset = numpy.loadtxt("pima-indians-diabetes.csv", delimiter=",")
-# split into input (X) and output (Y) variables
-X = dataset[:, 0:8]
-Y = dataset[:, 8]
-# create model
-model = Sequential()
-model.add(Dense(12, input_dim=8, activation='relu'))
-model.add(Dense(8, activation='relu'))
-model.add(Dense(1, activation='sigmoid'))
-# Compile model
-model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
-# Fit the model
-history = model.fit(X, Y, validation_split=0.33, epochs=150, batch_size=10, verbose=0)
-# list all data in history
-print(history.history.keys())
-# summarize history for accuracy
-plt.plot(history.history['accuracy'])
-plt.plot(history.history['val_accuracy'])
-plt.title('model accuracy')
-plt.ylabel('accuracy')
-plt.xlabel('epoch')
-plt.legend(['train', 'test'], loc='upper left')
-plt.show()
-# summarize history for loss
-plt.plot(history.history['loss'])
-plt.plot(history.history['val_loss'])
-plt.title('model loss')
-plt.ylabel('loss')
-plt.xlabel('epoch')
-plt.legend(['train', 'test'], loc='upper left')
-plt.show()
+if __package__:
+    from .classification_data import classification_data
+else:
+    from classification_data import classification_data
+
+
+def main():
+    X_train, X_test, y_train, y_test = classification_data()
+    keras.utils.set_random_seed(42)
+    model = keras.Sequential([
+        keras.Input(shape=(X_train.shape[1],)),
+        keras.layers.Dense(12, activation="relu"),
+        keras.layers.Dense(8, activation="relu"),
+        keras.layers.Dense(1, activation="sigmoid"),
+    ])
+    model.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+    history = model.fit(X_train, y_train, validation_split=0.2, epochs=20, batch_size=32, verbose=0)
+    predictions = model.predict(X_test, verbose=0).ravel() >= 0.5
+    print(f"Test accuracy = {np.mean(predictions == y_test):.2%}")
+    figure, axes = plt.subplots(1, 2, layout="constrained")
+    for metric, axis in zip(("accuracy", "loss"), axes):
+        axis.plot(history.epoch, history.history[metric], label="Training")
+        axis.plot(history.epoch, history.history[f"val_{metric}"], label="Validation")
+        axis.set(xlabel="Epoch", ylabel=metric.capitalize())
+        axis.legend()
+    figure.savefig("mlp-classification-history.png")
+    plt.close(figure)
+
+
+if __name__ == "__main__":
+    main()

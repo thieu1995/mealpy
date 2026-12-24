@@ -4,82 +4,76 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-# https://www.deeplearningwizard.com/deep_learning/practical_pytorch/pytorch_linear_regression/
-import numpy as np
+"""Use MEALPY to tune a PyTorch linear regressor on a validation split.
+
+The synthetic observations follow y = 2.1x. The search chooses the
+gradient optimizer, learning rate, and number of PyTorch training epochs
+for a one-input, one-output linear model. A candidate is decoded and used
+to train a fresh model, with the same initial random seed for comparability.
+
+The objective minimizes mean squared error on interleaved validation points.
+After selecting parameters, the example fits a model with those parameters
+and reports mean squared error on separate test points. These measurements
+describe prediction error, with smaller values indicating a closer fit.
+
+Background tutorial
+https://www.deeplearningwizard.com/deep_learning/practical_pytorch/pytorch_linear_regression/
+"""
+
 import torch
-from torch.autograd import Variable
-from mealpy import StringVar, FloatVar, IntegerVar, BBO, Problem
+
+from mealpy import BBO, FloatVar, IntegerVar, Problem, StringVar
 
 
-# Define LR model
-class LinearRegressionModel(torch.nn.Module):
-    def __init__(self):
-        super(LinearRegressionModel, self).__init__()
-        self.linear = torch.nn.Linear(1, 1)  # One in and one out
-
-    def forward(self, x):
-        return self.linear(x)
-
-
-class MyProblem(Problem):
-    def __init__(self, bounds, minmax="min", data=None, **kwargs):
-        self.data = data
-        super().__init__(bounds, minmax, **kwargs)
-
-    def obj_func(self, x: np.ndarray):
-        # Decode solution from real value to real-world solution
-        x = self.decode_solution(x)
-        opt, learning_rate, epoch = x["optimizer"], x["learning-rate"], x["epoch"]
-
-        # Create model object
-        ml_model = LinearRegressionModel()
-        criterion = torch.nn.MSELoss(reduction="sum")
-        optimizer = getattr(torch.optim, opt)(ml_model.parameters(), lr=learning_rate)
-
-        ## Training
-        for iter in range(epoch):
-            # Forward pass: Compute predicted y by passing x to the model
-            y_pred = ml_model(self.data["X_train"])
-            # Compute and print loss
-            loss = criterion(y_pred, self.data["y_train"])
-            # Zero gradients, perform a backward pass, and update the weights.
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            # print('epoch {}, loss {}'.format(epoch, loss.item()))
-        train_loss = loss.item()
-
-        ## Testing
-        y_pred_test = ml_model(self.data["X_test"])
-        test_loss = criterion(y_pred_test, self.data["y_test"]).item()
-
-        ## Return metrics as fitness values
-        # We will use weighting method to get the best model based on both train and test
-        return [train_loss, test_loss]
+def train_regressor(params, training):
+    X_train, y_train = training
+    torch.manual_seed(42)
+    model = torch.nn.Linear(1, 1)
+    optimizer = getattr(torch.optim, params["optimizer"])(model.parameters(), lr=params["learning_rate"])
+    for _ in range(params["epochs"]):
+        optimizer.zero_grad()
+        torch.nn.functional.mse_loss(model(X_train), y_train).backward()
+        optimizer.step()
+    return model
 
 
-MAX_GEN = 10
-POP_SIZE = 10
+def mse(model, dataset):
+    features, targets = dataset
+    with torch.no_grad():
+        return torch.nn.functional.mse_loss(model(features), targets).item()
 
-dataset = {
-    "X_train": Variable(torch.Tensor([[1.0], [2.0], [3.0], [4.0], [5.0], [6.0]])),
-    "y_train": Variable(torch.Tensor([[2.1], [4.2], [6.3], [8.4], [10.5], [12.6]])),
-    "X_test": Variable(torch.Tensor([[8.0], [9.0], [10.0]])),
-    "y_test": Variable(torch.Tensor([[16.8], [18.9], [21.0]]))
-}
 
-bounds = [
-    StringVar(valid_sets=["SGD", "Adam", "RMSprop", "Rprop", "Adamax", "Adagrad"], name="optimizer"),
-    FloatVar(lb=0., ub=1.0, name="learning-rate"),
-    IntegerVar(lb=10, ub=40, name="epoch")
-]
+class RegressionTuningProblem(Problem):
+    def __init__(self, training, validation):
+        self.training = training
+        self.validation = validation
+        bounds = [
+            StringVar(valid_sets=("SGD", "Adam", "RMSprop", "Adamax", "Adagrad"), name="optimizer"),
+            FloatVar(lb=0.001, ub=0.15, name="learning_rate"),
+            IntegerVar(lb=10, ub=40, name="epochs"),
+        ]
+        super().__init__(bounds=bounds, minmax="min", log_to=None)
 
-## training weight 0.3 and testing weight 0.7
-problem = MyProblem(bounds=bounds, minmax="min", data=dataset, name="ml-problem", obj_weights=(0.5, 0.5))
-model = BBO.OriginalBBO(epoch=MAX_GEN, pop_size=POP_SIZE, pr=0.03)
-best_agent = model.solve(problem)
+    def obj_func(self, solution):
+        params = self.decode_solution(solution)
+        return mse(train_regressor(params, self.training), self.validation)
 
-print(f"Best agent: {best_agent}")
-print(f"Best solution: {best_agent.solution}")
-print(f"Best accuracy: {best_agent.target.fitness}")
-print(f"Best parameters: {model.problem.decode_solution(best_agent.solution)}")
+
+def main():
+    X = torch.linspace(-1, 1, 30).reshape(-1, 1)
+    y = 2.1 * X
+    training = X[::3], y[::3]
+    validation = X[1::3], y[1::3]
+    test = X[2::3], y[2::3]
+
+    problem = RegressionTuningProblem(training, validation)
+    best = BBO.OriginalBBO(epoch=8, pop_size=10).solve(problem, seed=42)
+    params = problem.decode_solution(best.solution)
+    model = train_regressor(params, training)
+    print(f"Best parameters = {params}")
+    print(f"Validation MSE = {best.target.fitness:.6g}")
+    print(f"Test MSE = {mse(model, test):.6g}")
+
+
+if __name__ == "__main__":
+    main()

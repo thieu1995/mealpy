@@ -4,54 +4,41 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-## https://machinelearningmastery.com/how-to-develop-multilayer-perceptron-models-for-time-series-forecasting/
+"""Train a small Keras model to predict the next value of a sequence.
 
-# univariate mlp example
+Turn a univariate sequence into supervised examples by sliding a window
+over it. For a window of three, [10, 20, 30] is an input and 40 is its
+target. The next window uses [20, 30, 40] to predict 50.
+
+Scale the toy sequence before training a Keras network with one hidden
+layer and one linear output. Adam fits its weights by minimizing mean
+squared error. The final window forecasts the next value, which the
+example converts back to the original units.
+
+Background tutorial
+https://machinelearningmastery.com/how-to-develop-multilayer-perceptron-models-for-time-series-forecasting/
+"""
+
+import keras
 import numpy as np
-from keras.models import Sequential
-from keras.layers import Dense
 
-# split a univariate sequence into samples
-def split_sequence(sequence, n_steps):
-    X, y = list(), list()
-    for i in range(len(sequence)):
-        # find the end of this pattern
-        end_ix = i + n_steps
-        # check if we are beyond the sequence
-        if end_ix > len(sequence) - 1:
-            break
-        # gather input and output parts of the pattern
-        seq_x, seq_y = sequence[i:end_ix], sequence[end_ix]
-        X.append(seq_x)
-        y.append(seq_y)
-    return np.array(X), np.array(y)
+if __package__:
+    from .timeseries_util import split_sequence
+else:
+    from timeseries_util import split_sequence
 
 
-# define input sequence
-raw_seq = [10, 20, 30, 40, 50, 60, 70, 80, 90]
-# choose a number of time steps
-n_steps = 3
-# split into samples
-X, y = split_sequence(raw_seq, n_steps)
+def main():
+    keras.utils.set_random_seed(42)
+    features, targets = split_sequence(np.arange(1, 10, dtype=float) / 10, n_steps=3)
+    model = keras.Sequential([
+        keras.Input(shape=(3,)), keras.layers.Dense(5, activation="relu"), keras.layers.Dense(1),
+    ])
+    model.compile(optimizer=keras.optimizers.Adam(learning_rate=0.02), loss="mse")
+    model.fit(features, targets, epochs=100, verbose=0)
+    forecast = model.predict(np.array([[0.7, 0.8, 0.9]]), verbose=0).item()
+    print(f"Next value = {forecast * 100:.2f}")
 
-print(X)
-print(X.shape[1])
 
-# define model
-model = Sequential()
-model.add(Dense(5, activation='relu', input_dim=n_steps))
-model.add(Dense(1))
-model.compile(optimizer='adam', loss='mse')
-# fit model
-model.fit(X, y, epochs=100, verbose=0)
-
-weights = model.get_weights()
-model.set_weights(weights)
-model.predict()
-
-# demonstrate prediction
-x_input = np.array([70, 80, 90])
-x_input = x_input.reshape((1, n_steps))
-yhat = model.predict(x_input, verbose=0)
-print(yhat)
-
+if __name__ == "__main__":
+    main()

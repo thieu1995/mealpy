@@ -566,7 +566,7 @@ print(model.problem.ub)
 ```
 
 
-We provide many examples for complicated applications that can use Mealpy to solve.
+See the [examples guide](examples/README.md) for runnable scripts, notebooks, and optional dependencies.
 
 
 ## 🚀 Mealpy Applications

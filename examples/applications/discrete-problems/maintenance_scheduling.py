@@ -4,57 +4,61 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-# In maintenance scheduling, the goal is to optimize the schedule for performing maintenance tasks on
-# various assets or equipment. The objective is to minimize downtime and maximize the utilization of
-# assets while considering various constraints such as resource availability, task dependencies,
-# and time constraints.
+"""Assign every maintenance task to one asset and minimize the busiest asset's downtime.
 
-# Each element in the solution represents whether a task is assigned to an asset (1) or not (0).
-# The schedule specifies when each task should start and which asset it is assigned to,
-# aiming to minimize the total downtime.
-#
-# By using the Mealpy, you can find an efficient maintenance schedule that minimizes downtime,
-# maximizes asset utilization, and satisfies various constraints,
-# ultimately optimizing the maintenance operations for improved reliability and productivity.
+The duration matrix gives the downtime for each task on each possible asset.
+A candidate such as [2, 0, 2] assigns tasks 0 and 2 to asset 2 and task 1 to
+asset 0. Integer bounds give each task exactly one asset.
 
+Tasks on the same asset run in sequence, so their durations add together.
+Different assets can undergo maintenance concurrently. The downtime that
+determines when maintenance is complete is therefore the longest asset
+workload. This example minimizes that maximum. It assumes tasks are
+available from the start and each asset can handle all the listed tasks.
+
+Application background
+----------------------
+
+In maintenance scheduling, the goal is to optimize the schedule for performing maintenance tasks on
+various assets or equipment. The objective is to minimize downtime and maximize the utilization of
+assets while considering various constraints such as resource availability, task dependencies,
+and time constraints.
+"""
 
 import numpy as np
-from mealpy import BinaryVar, WOA, Problem
 
-
-num_tasks = 10
-num_assets = 5
-task_durations = np.random.randint(1, 10, size=(num_tasks, num_assets))
-
-data = {
-    "num_tasks": num_tasks,
-    "num_assets": num_assets,
-    "task_durations": task_durations,
-    "unassigned_penalty": -100         # Define a penalty value for no task is assigned to asset
-}
+from mealpy import IntegerVar, Problem, WOA
 
 
 class MaintenanceSchedulingProblem(Problem):
-    def __init__(self, bounds=None, minmax=None, data=None, **kwargs):
-        super().__init__(bounds, minmax, **kwargs)
-        self.data = data
+    def __init__(self, durations, **kwargs):
+        self.durations = np.asarray(durations)
+        self.n_tasks, self.n_assets = self.durations.shape
+        bounds = IntegerVar(lb=[0] * self.n_tasks, ub=[self.n_assets - 1] * self.n_tasks, name="asset_by_task")
+        super().__init__(bounds=bounds, minmax="min", **kwargs)
 
-    def obj_func(self, x):
-        x_decoded = self.decode_solution(x)
-        x = x_decoded["task_var"]
-        downtime = -np.sum(x.reshape((self.data["num_tasks"], self.data["num_assets"])) * self.data["task_durations"])
-        if np.sum(x) == 0:
-            downtime += self.data["unassigned_penalty"]
-        return downtime
+    def asset_downtime(self, assignments):
+        # Select one duration per task, then group those durations by asset.
+        durations = self.durations[np.arange(self.n_tasks), assignments]
+        return np.bincount(assignments, weights=durations, minlength=self.n_assets)
+
+    def obj_func(self, solution):
+        assignments = self.decode_solution(solution)["asset_by_task"]
+        # Concurrent asset schedules finish when the last asset becomes available.
+        return self.asset_downtime(assignments).max()
 
 
-bounds = BinaryVar(n_vars=num_tasks * num_assets, name="task_var")
-problem = MaintenanceSchedulingProblem(bounds=bounds, minmax="max", data=data)
+def main():
+    durations = np.random.default_rng(42).integers(1, 10, size=(10, 5))
+    problem = MaintenanceSchedulingProblem(durations, log_to=None)
+    model = WOA.OriginalWOA(epoch=50, pop_size=20)
+    best = model.solve(problem, seed=42)
+    assignments = problem.decode_solution(best.solution)["asset_by_task"]
 
-model = WOA.OriginalWOA(epoch=50, pop_size=20)
-model.solve(problem)
+    print(f"Asset assigned to each task = {assignments}")
+    print(f"Downtime by asset = {problem.asset_downtime(assignments)}")
+    print(f"Maximum downtime = {best.target.fitness:g}")
 
-print(f"Best agent: {model.g_best}")                    # Encoded solution
-print(f"Best solution: {model.g_best.solution}")        # Encoded solution
-print(f"Best fitness: {model.g_best.target.fitness}")
-print(f"Best real scheduling: {model.problem.decode_solution(model.g_best.solution).reshape((num_tasks, num_assets))}")      # Decoded (Real) solution
+
+if __name__ == "__main__":
+    main()

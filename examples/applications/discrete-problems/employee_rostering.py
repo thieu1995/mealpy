@@ -4,63 +4,71 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-## The goal is to create an optimal schedule that assigns employees to shifts while satisfying various constraints and objectives.
-# Note that this implementation assumes that the shift requirements and costs are provided as numpy arrays. The
-#   shift_requirements array has dimensions (num_employees, num_shifts), and shift_costs is a 1D array of length num_shifts.
-# Please keep in mind that this is a simplified implementation, and you may need to modify it according to the
-#   specific requirements and constraints of your employee rostering problem.
-# Additionally, you might want to introduce additional mechanisms or constraints such as fairness, employee
-#   preferences, or shift dependencies to enhance the model's effectiveness in real-world scenarios.
+"""Assign each employee to at most one shift and meet minimum staffing levels.
 
+A roster assigns each employee to at most one shift. Each shift needs a
+minimum number of employees, and assigning an employee to different shifts
+can have different costs. Here, shift_costs[i, j] is the cost of assigning
+employee i to shift j, and shift_requirements[j] is the minimum coverage.
 
-# For example, if you have 5 employees and 3 shifts, a chromosome could be represented as [2, 1, 0, 2, 0],
-# where employee 0 is assigned to shift 2, employee 1 is assigned to shift 1, employee 2 is assigned to shift 0, and so on.
+Each position in the candidate corresponds to an employee, and its integer
+value identifies the shift. With three shifts, indices 0 through 2 identify
+shifts and index 3 means the employee is off duty. Coverage counts the
+assignments per shift. The fitness adds the assignment cost and a penalty
+for each unfilled position. The penalty exceeds the maximum possible roster
+cost so a fully staffed roster ranks ahead of understaffed ones.
 
+Application background
+----------------------
+
+Please keep in mind that this is a simplified implementation, and you may need to modify it according to the
+  specific requirements and constraints of your employee rostering problem.
+Additionally, you might want to introduce additional mechanisms or constraints such as fairness, employee
+  preferences, or shift dependencies to enhance the model's effectiveness in real-world scenarios.
+
+For example, if you have 5 employees and 3 shifts, a chromosome could be represented as [2, 1, 0, 2, 0],
+where employee 0 is assigned to shift 2, employee 1 is assigned to shift 1, employee 2 is assigned to shift 0, and so on.
+"""
 
 import numpy as np
-from mealpy import IntegerVar, WOA, Problem
 
+from mealpy import IntegerVar, Problem, WOA
 
-shift_requirements = np.array([[2, 1, 3], [4, 2, 1], [3, 3, 2]])
-shift_costs = np.array([10, 8, 12])
-
-num_employees = shift_requirements.shape[0]
-num_shifts = shift_requirements.shape[1]
-
-data = {
-    "shift_requirements": shift_requirements,
-    "shift_costs": shift_costs,
-    "num_employees": num_employees,
-    "num_shifts": num_shifts
-}
 
 class EmployeeRosteringProblem(Problem):
-    def __init__(self, bounds=None, minmax="min", data=None, **kwargs):
-        super().__init__(bounds, minmax, **kwargs)
-        self.data = data
+    def __init__(self, shift_costs, shift_requirements):
+        self.shift_costs = np.asarray(shift_costs)
+        self.shift_requirements = np.asarray(shift_requirements)
+        n_employees, self.n_shifts = self.shift_costs.shape
+        self.penalty = self.shift_costs.max(axis=1).sum() + 1
+        self.employees = np.arange(n_employees)
+        # Choice n_shifts represents an employee who is off duty.
+        bounds = IntegerVar(lb=[0] * n_employees, ub=[self.n_shifts] * n_employees, name="shift")
+        super().__init__(bounds=bounds, minmax="min", log_to=None)
 
-    def obj_func(self, x):
-        x_decoded = self.decode_solution(x)
-        x = x_decoded["shift_var"]
+    def coverage(self, assignment):
+        return np.bincount(assignment, minlength=self.n_shifts + 1)[:self.n_shifts]
 
-        shifts_covered = np.zeros(self.data["num_shifts"])
-        total_cost = 0
-        for idx in range(self.data["num_employees"]):
-            shift_idx = x[idx]
-            shifts_covered[shift_idx] += 1
-            total_cost += self.data["shift_costs"][shift_idx]
-        coverage_diff = self.data["shift_requirements"] - shifts_covered
-        coverage_penalty = np.sum(np.abs(coverage_diff))
-        return total_cost + coverage_penalty
+    def obj_func(self, solution):
+        assignment = self.decode_solution(solution)["shift"]
+        working = assignment != self.n_shifts
+        cost = self.shift_costs[self.employees[working], assignment[working]].sum()
+        shortage = np.maximum(0, self.shift_requirements - self.coverage(assignment)).sum()
+        return cost + self.penalty * shortage
 
 
-bounds = IntegerVar(lb=[0, ]*num_employees, ub=[num_shifts-1, ]*num_employees, name="shift_var")
-problem = EmployeeRosteringProblem(bounds=bounds, minmax="min", data=data)
+def main():
+    problem = EmployeeRosteringProblem(
+        shift_costs=[[10, 8, 12], [8, 10, 14], [6, 9, 15], [12, 9, 8], [12, 10, 7], [9, 8, 10], [11, 12, 13]],
+        shift_requirements=[2, 1, 3],
+    )
+    best = WOA.OriginalWOA(epoch=70, pop_size=30).solve(problem, seed=42)
+    assignment = problem.decode_solution(best.solution)["shift"]
+    labels = [str(shift + 1) if shift < problem.n_shifts else "off" for shift in assignment]
+    print(f"Assigned shift by employee = {labels}")
+    print(f"Shift coverage = {problem.coverage(assignment)}")
+    print(f"Penalized cost = {best.target.fitness:g}")
 
-model = WOA.OriginalWOA(epoch=50, pop_size=20)
-model.solve(problem)
 
-print(f"Best agent: {model.g_best}")                    # Encoded solution
-print(f"Best solution: {model.g_best.solution}")        # Encoded solution
-print(f"Best fitness: {model.g_best.target.fitness}")
-print(f"Best real scheduling: {model.problem.decode_solution(model.g_best.solution)}")      # Decoded (Real) solution
+if __name__ == "__main__":
+    main()

@@ -4,71 +4,62 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
+"""Tune an SVM on training folds, then evaluate once on a held-out test set.
+
+Each candidate represents SVC settings. C controls regularization,
+kernel names are categorical strings, degree is an integer for the
+polynomial kernel, and gamma accepts either a named rule or a number.
+decode_solution maps the encoded search vector to the arguments of SVC.
+
+The objective maximizes mean accuracy across stratified training folds.
+The pipeline fits a fresh scaler within each fold using only its training
+data. After optimization, the selected settings are fitted on the full
+training split and evaluated once on the separate test split.
 """
-### Example: Optimize Machine Learning Model Hyperparameters
 
-In this example, we'll use the SMA optimizer to find the optimal hyperparameters for an SVC (Support Vector Classifier) model.
-This demonstrates how to integrate MEALPY with a machine learning workflow.
-"""
-
-
-from sklearn.svm import SVC
-from sklearn.model_selection import train_test_split
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn import datasets, metrics
+from sklearn.svm import SVC
 
-from mealpy import FloatVar, StringVar, IntegerVar, BoolVar, CategoricalVar, SMA, Problem
-
-
-# Load the data set; In this example, the breast cancer dataset is loaded.
-X, y = datasets.load_breast_cancer(return_X_y=True)
-
-# Create training and test split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=1, stratify=y)
-
-sc = StandardScaler()
-X_train_std = sc.fit_transform(X_train)
-X_test_std = sc.transform(X_test)
-
-data = {
-    "X_train": X_train_std,
-    "X_test": X_test_std,
-    "y_train": y_train,
-    "y_test": y_test
-}
+from mealpy import CategoricalVar, FloatVar, IntegerVar, Problem, SMA, StringVar
 
 
-class SvmOptimizedProblem(Problem):
-    def __init__(self, bounds=None, minmax="max", data=None, **kwargs):
-        super().__init__(bounds, minmax, **kwargs)
-        self.data = data
+def classifier(params):
+    return make_pipeline(StandardScaler(), SVC(**params))
 
-    def obj_func(self, x):
-        x_decoded = self.decode_solution(x)
-        C_paras, kernel_paras = x_decoded["C_paras"], x_decoded["kernel_paras"]
-        degree, gamma, probability = x_decoded["degree_paras"], x_decoded["gamma_paras"], x_decoded["probability_paras"]
 
-        svc = SVC(C=C_paras, kernel=kernel_paras, degree=degree,
-                  gamma=gamma, probability=probability, random_state=1)
-        # Fit the model
-        svc.fit(self.data["X_train"], self.data["y_train"])
-        # Make the predictions
-        y_predict = svc.predict(self.data["X_test"])
-        # Measure the performance
-        return metrics.accuracy_score(self.data["y_test"], y_predict)
+class SvmOptimizationProblem(Problem):
+    def __init__(self, X_train, y_train):
+        self.X_train = X_train
+        self.y_train = y_train
+        self.folds = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+        bounds = [
+            FloatVar(lb=0.01, ub=20.0, name="C"),
+            StringVar(valid_sets=("linear", "poly", "rbf", "sigmoid"), name="kernel"),
+            IntegerVar(lb=1, ub=5, name="degree"),
+            CategoricalVar(valid_sets=("scale", "auto", 0.01, 0.1, 1.0), name="gamma"),
+        ]
+        super().__init__(bounds=bounds, minmax="max", log_to=None)
 
-my_bounds = [
-    FloatVar(lb=0.01, ub=1000., name="C_paras"),
-    StringVar(valid_sets=('linear', 'poly', 'rbf', 'sigmoid'), name="kernel_paras"),
-    IntegerVar(lb=1, ub=5, name="degree_paras"),
-    CategoricalVar(valid_sets=('scale', 'auto', 0.01, 0.05, 0.1, 0.5, 1.0), name="gamma_paras"),
-    BoolVar(n_vars=1, name="probability_paras"),
-]
-problem = SvmOptimizedProblem(bounds=my_bounds, minmax="max", data=data)
-model = SMA.OriginalSMA(epoch=100, pop_size=20)
-model.solve(problem)
+    def obj_func(self, solution):
+        model = classifier(self.decode_solution(solution))
+        return cross_val_score(model, self.X_train, self.y_train, cv=self.folds).mean()
 
-print(f"Best agent: {model.g_best}")
-print(f"Best solution: {model.g_best.solution}")
-print(f"Best accuracy: {model.g_best.target.fitness}")
-print(f"Best parameters: {model.problem.decode_solution(model.g_best.solution)}")
+
+def main():
+    X, y = load_breast_cancer(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)
+    problem = SvmOptimizationProblem(X_train, y_train)
+    optimizer = SMA.OriginalSMA(epoch=15, pop_size=15)
+    best = optimizer.solve(problem, seed=42)
+    params = problem.decode_solution(best.solution)
+    model = classifier(params).fit(X_train, y_train)
+    print(f"Best parameters = {params}")
+    print(f"Mean validation accuracy = {best.target.fitness:.2%}")
+    print(f"Test accuracy = {model.score(X_test, y_test):.2%}")
+
+
+if __name__ == "__main__":
+    main()
