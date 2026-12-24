@@ -196,6 +196,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + `OriginalNRO` uses each coordinate's Lévy step when updating the ion and retains fractional steps until correction.
   + `OriginalTS` retains its current evaluated solution when all moves are filtered out. Optimizer history reports
     zero exploration when population diversity is zero throughout the run.
++ Fix nested `Termination` criteria and logging options. Direct arguments override dictionary values, including
+  `None` to disable a criterion. Stopping messages use the configured termination logger, and termination
+  loggers with different destinations keep separate handlers (PR #295).
 + Update docs, examples, and tests.
 
 

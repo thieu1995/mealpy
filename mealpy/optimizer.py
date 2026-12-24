@@ -240,7 +240,8 @@ class Optimizer:
                 es = self.history.get_global_repeated_times(self.termination.epsilon)
                 finished = self.termination.should_terminate(epoch, self.nfe_counter, time.perf_counter(), es)
                 if finished:
-                    self.logger.warning(self.termination.message)
+                    logger = self.termination.logger if self.termination.log_to is not None else self.logger
+                    logger.warning(self.termination.message)
             return finished
 
     def solve(self, problem: Union[Dict, Problem] = None, mode: str = 'single', n_workers: int = None,

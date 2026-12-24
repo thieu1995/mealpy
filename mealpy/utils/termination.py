@@ -8,6 +8,9 @@ from mealpy.utils.logger import Logger
 from mealpy.utils.validator import Validator
 
 
+_UNSET = object()
+
+
 class Termination:
     """
     Define custom single/multiple Stopping Conditions (termination criteria) for the Optimizer.
@@ -30,6 +33,7 @@ class Termination:
         + max_early_stop (int): Indicates the maximum number of epochs for the ES type.
             + epsilon (float): (Optional) This is used for the ES termination type (default value: 1e-10).
         + termination (dict): (Optional) A dictionary of termination criteria.
+          Direct arguments override dictionary values, including None to disable a criterion.
 
     Examples
     ~~~~~~~~
@@ -56,11 +60,8 @@ class Termination:
     >>> model1.solve(p1, termination=term_dict)
     """
 
-    def __init__(self, max_epoch=None, max_fe=None, max_time=None, max_early_stop=None, **kwargs):
-        self.max_epoch = max_epoch
-        self.max_fe = max_fe
-        self.max_time = max_time
-        self.max_early_stop = max_early_stop
+    def __init__(self, max_epoch=_UNSET, max_fe=_UNSET, max_time=_UNSET, max_early_stop=_UNSET, **kwargs):
+        self.max_epoch = self.max_fe = self.max_time = self.max_early_stop = None
         self.epsilon = 1e-10
         self.name, self.message, self.log_to, self.log_file = "Termination", "", None, None
         self.__set_keyword_arguments(kwargs, {
@@ -70,26 +71,16 @@ class Termination:
         self.validator = Validator(log_to="console", log_file=None)
         self.__set_condition(self.max_epoch, self.max_fe, self.max_time, self.max_early_stop)
         self.logger = Logger(self.log_to, log_file=self.log_file).create_logger(name=f"{__name__}.{__class__.__name__}",
-                                    format_str='%(asctime)s, %(levelname)s, %(name)s [line: %(lineno)d]: %(message)s')
-        self.logger.propagate = False
+                                    format_str='%(asctime)s, %(levelname)s, %(name)s [line: %(lineno)d]: %(message)s',
+                                    separate_destination=True)
 
-    def __set_keyword_arguments(self, kwargs, explicit=None):
-        if type(kwargs) == dict:
-            # Unpack a nested termination dict (e.g. Termination(termination=
-            # {"max_epoch": 10})). Explicit arguments take precedence over
-            # the dict: the named criteria are bound to the constructor
-            # parameters, so they never appear in kwargs and must be merged
-            # back in, or Termination(max_epoch=3, termination=
-            # {"max_epoch": 10}) would silently run for 10 epochs. A
-            # criterion supplied only in the dict is still retained.
-            merged = {}
-            if type(kwargs.get("termination")) == dict:
-                merged.update(kwargs["termination"])
-            merged.update({key: value for key, value in kwargs.items() if key != "termination"})
-            if explicit:
-                merged.update({key: value for key, value in explicit.items() if value is not None})
-            for key, value in merged.items():
-                setattr(self, key, value)
+    def __set_keyword_arguments(self, kwargs, explicit):
+        nested = kwargs.pop("termination", None)
+        merged = dict(nested) if isinstance(nested, dict) else {}
+        merged.update(kwargs)
+        merged.update({key: value for key, value in explicit.items() if value is not _UNSET})
+        for key, value in merged.items():
+            setattr(self, key, value)
 
     def __set_condition(self, max_epoch, max_fe, max_time, max_early_stop):
         if (max_epoch is None) and (max_fe is None) and (max_time is None) and (max_early_stop is None):

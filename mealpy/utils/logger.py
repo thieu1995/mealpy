@@ -5,6 +5,7 @@
 # --------------------------------------------------%
 
 import logging
+import os
 
 
 class Logger:
@@ -20,8 +21,17 @@ class Logger:
         for key, value in kwargs.items():
             setattr(self, key, value)
 
-    def create_logger(self, name=__name__, format_str=None):
+    def create_logger(self, name=__name__, format_str=None, separate_destination=False):
+        if separate_destination:
+            destination = None
+            if self.log_to == "file":
+                destination = os.path.abspath(self.default_logfile if self.log_file is None else self.log_file)
+            name = f"{name}[{self.log_to!r}, {destination!r}]"
         logger = logging.getLogger(name)
+        if separate_destination:
+            logger.propagate = False
+            if logger.handlers:
+                return logger
         if self.log_to == "console":
             logger.setLevel(logging.INFO)
             if format_str is None:
@@ -48,13 +58,8 @@ class Logger:
                 formatter = logging.Formatter(format_str, datefmt="%Y/%m/%d %I:%M:%S %p")
             handler = logging.StreamHandler()
             handler.setFormatter(formatter)
-        # The logger is shared by name, so keeping the first handler would
-        # send every later instance's messages to the first destination
-        # (e.g. a second Termination logging to another file, or file
-        # logging requested after a default/console instance). Replace the
-        # handlers so this call's destination is the one in effect.
-        for old_handler in list(logger.handlers):
-            logger.removeHandler(old_handler)
-            old_handler.close()
-        logger.addHandler(handler)
+        if not logger.hasHandlers():
+            logger.addHandler(handler)
+        else:
+            handler.close()
         return logger

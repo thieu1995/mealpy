@@ -84,14 +84,15 @@ def test_termination_dict_is_unpacked():
 def test_termination_dict_values_are_validated():
     # Assert the parameter-specific error: a bare ValueError would also
     # pass if the dict were ignored and every criterion were missing
-    with pytest.raises(ValueError, match="'max_epoch'"):
-        Termination(termination={"max_epoch": "FA"})
+    with pytest.raises(ValueError, match=r"^'max_epoch' is an integer"):
+        Termination(termination={"max_epoch": "FA", "max_fe": 100})
 
 
-def test_log_arguments_are_kept():
-    term = Termination(max_epoch=10, log_to="file", log_file="termination.log")
+def test_log_arguments_are_kept(tmp_path):
+    log_file = tmp_path / "termination.log"
+    term = Termination(max_epoch=10, log_to="file", log_file=log_file)
     assert term.log_to == "file"
-    assert term.log_file == "termination.log"
+    assert term.log_file == log_file
 
 
 def test_explicit_criteria_take_precedence_over_dict():
@@ -101,12 +102,20 @@ def test_explicit_criteria_take_precedence_over_dict():
     assert term.max_fe == 100
 
 
+def test_explicit_none_disables_a_criterion_from_the_dict():
+    criteria = {"max_epoch": 10, "max_fe": 100}
+    term = Termination(max_epoch=None, termination=criteria)
+    assert term.max_epoch is None
+    assert term.max_fe == 100
+    assert criteria == {"max_epoch": 10, "max_fe": 100}
+
+
 def test_file_logging_writes_to_each_configured_file(tmp_path):
     first_file = tmp_path / "first.log"
     second_file = tmp_path / "second.log"
     first = Termination(max_epoch=10, log_to="file", log_file=str(first_file))
-    first.logger.warning("message for the first file")
     second = Termination(max_epoch=10, log_to="file", log_file=str(second_file))
+    first.logger.warning("message for the first file")
     second.logger.warning("message for the second file")
     for handler in second.logger.handlers:
         handler.flush()
@@ -153,9 +162,10 @@ def test_solve_stops_at_explicit_max_epoch_over_dict():
     assert _solve_counting_calls(term) == 80
 
 
-def test_solve_termination_dict_may_override_log_options(tmp_path):
+@pytest.mark.parametrize("as_dict", [True, False])
+def test_solve_writes_the_stop_message_to_the_termination_log(tmp_path, as_dict):
     log_file = tmp_path / "termination.log"
-    calls = _solve_counting_calls(
-        {"max_epoch": 3, "log_to": "file", "log_file": str(log_file)}
-    )
-    assert calls == 80
+    options = {"max_epoch": 3, "log_to": "file", "log_file": log_file}
+    termination = options if as_dict else Termination(**options)
+    assert _solve_counting_calls(termination) == 80
+    assert "Stopping criterion with maximum number of epochs" in log_file.read_text()
