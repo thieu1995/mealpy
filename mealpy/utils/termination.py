@@ -62,9 +62,9 @@ class Termination:
         self.max_time = max_time
         self.max_early_stop = max_early_stop
         self.epsilon = 1e-10
+        self.name, self.message, self.log_to, self.log_file = "Termination", "", None, None
         self.__set_keyword_arguments(kwargs)
         self.validator = Validator(log_to="console", log_file=None)
-        self.name, self.message, self.log_to, self.log_file = "Termination", "", None, None
         self.__set_condition(self.max_epoch, self.max_fe, self.max_time, self.max_early_stop)
         self.logger = Logger(self.log_to, log_file=self.log_file).create_logger(name=f"{__name__}.{__class__.__name__}",
                                     format_str='%(asctime)s, %(levelname)s, %(name)s [line: %(lineno)d]: %(message)s')
@@ -72,10 +72,13 @@ class Termination:
 
     def __set_keyword_arguments(self, kwargs):
         if type(kwargs) == dict:
+            # Unpack a nested termination dict (e.g. Termination(termination=
+            # {"max_epoch": 10})); explicit keyword arguments take precedence.
+            merged = {}
             if type(kwargs.get("termination")) == dict:
-                for key, value in kwargs.items():
-                    setattr(self, key, value)
-            for key, value in kwargs.items():
+                merged.update(kwargs["termination"])
+            merged.update({key: value for key, value in kwargs.items() if key != "termination"})
+            for key, value in merged.items():
                 setattr(self, key, value)
 
     def __set_condition(self, max_epoch, max_fe, max_time, max_early_stop):

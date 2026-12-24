@@ -73,3 +73,20 @@ def test_max_early_stop(max_early_stop, system_code):
     with pytest.raises(ValueError) as e:
         Termination(termination=term)
     assert e.type == ValueError
+
+
+def test_termination_dict_is_unpacked():
+    term = Termination(termination={"max_epoch": 10, "max_time": 5})
+    assert term.max_epoch == 10
+    assert term.max_time == 5
+
+
+def test_termination_dict_values_are_validated():
+    with pytest.raises(ValueError):
+        Termination(termination={"max_epoch": "FA"})
+
+
+def test_log_arguments_are_kept():
+    term = Termination(max_epoch=10, log_to="file", log_file="termination.log")
+    assert term.log_to == "file"
+    assert term.log_file == "termination.log"
