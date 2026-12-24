@@ -53,7 +53,7 @@ class Target:
 
     def set_weights(self, weights):
         if weights is None:
-            self._weights = len(self.objectives)
+            weights = np.ones(len(self.objectives))
         else:
             if type(weights) not in self.SUPPORTED_ARRAY:
                 if isinstance(weights, numbers.Number):
@@ -61,6 +61,9 @@ class Target:
                 else:
                     raise ValueError(f"Invalid weights. It should be a list, tuple, np.ndarray.")
             weights = np.array(weights).flatten()
+            if len(weights) != len(self.objectives):
+                raise ValueError(f"`weights` length {len(weights)} does not match "
+                                 f"number of objectives {len(self.objectives)}.")
         self._weights = weights
 
     @property
@@ -78,9 +81,12 @@ class Target:
         Returns:
             float: The fitness value of the solution.
         """
-        # Calculate the weighted sum of the objectives
-        if not (type(weights) in self.SUPPORTED_ARRAY and len(weights) == len(self.objectives)):
-            weights = len(self.objectives) * (1.,)
+        # Calculate the weighted sum of the objectives. A mismatched
+        # weights length is an error (as with `obj_weights` in Problem),
+        # not a reason to silently fall back to equal weights.
+        if type(weights) not in self.SUPPORTED_ARRAY or len(weights) != len(self.objectives):
+            raise ValueError(f"`weights` length {len(weights) if hasattr(weights, '__len__') else 'invalid'} "
+                             f"does not match number of objectives {len(self.objectives)}.")
         self._fitness = np.dot(weights, self.objectives)
 
     def __str__(self):
