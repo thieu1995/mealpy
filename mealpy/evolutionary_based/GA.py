@@ -119,6 +119,23 @@ class BaseGA(Optimizer):
             if "mutation" in kwargs:
                 self.mutation = self.validator.check_str("mutation", kwargs["mutation"], ["flip", "swap", "scramble", "inversion"])
 
+    def get_two_indexes_roulette__(self, list_fitness):
+        """
+        Select two different parents with the roulette wheel. The second one is selected from the remaining solutions.
+        If these all have the same fitness (so nobody has a positive weight), each of them has the same chance.
+
+        Args:
+            list_fitness (np.array): list of fitness values.
+
+        Returns:
+            tuple: The indexes of dad and mom
+        """
+        id_c1 = self.get_index_roulette_wheel_selection(list_fitness)
+        id_c2 = self.get_index_roulette_wheel_selection(np.delete(list_fitness, id_c1))
+        if id_c2 >= id_c1:      # The indexes after dad moved down by one
+            id_c2 += 1
+        return id_c1, id_c2
+
     def selection_process__(self, list_fitness):
         """
         Note
@@ -134,10 +151,7 @@ class BaseGA(Optimizer):
             list: The position of dad and mom
         """
         if self.selection == "roulette":
-            id_c1 = self.get_index_roulette_wheel_selection(list_fitness)
-            id_c2 = self.get_index_roulette_wheel_selection(list_fitness)
-            while id_c2 == id_c1:
-                id_c2 = self.get_index_roulette_wheel_selection(list_fitness)
+            id_c1, id_c2 = self.get_two_indexes_roulette__(list_fitness)
         elif self.selection == "random":
             id_c1, id_c2 = self.generator.choice(range(self.pop_size), 2, replace=False)
         else:   ## tournament
@@ -160,10 +174,7 @@ class BaseGA(Optimizer):
         """
         if self.selection == "roulette":
             list_fitness = np.array([agent.target.fitness for agent in pop_selected])
-            id_c1 = self.get_index_roulette_wheel_selection(list_fitness)
-            id_c2 = self.get_index_roulette_wheel_selection(list_fitness)
-            while id_c2 == id_c1:
-                id_c2 = self.get_index_roulette_wheel_selection(list_fitness)
+            id_c1, id_c2 = self.get_two_indexes_roulette__(list_fitness)
         elif self.selection == "random":
             id_c1, id_c2 = self.generator.choice(range(len(pop_selected)), 2, replace=False)
         else:   ## tournament
@@ -201,6 +212,9 @@ class BaseGA(Optimizer):
         + https://www.tutorialspoint.com/genetic_algorithms/genetic_algorithms_crossover.htm
         + Default crossover strategy is "uniform"
         + Other strategy like "arithmetic", "one_point", "multi_points" can be selected via parameter: crossover
+        + "one_point" and "multi_points" cut between two coordinates, so there are n_dims - 1 possible cuts.
+            + With 2 dimensions there is only one cut, so "multi_points" does the same as "one_point"
+            + With 1 dimension there is no cut, so both return copies of the parents
 
         Args:
             dad (np.array): The position of dad
@@ -209,19 +223,22 @@ class BaseGA(Optimizer):
         Returns:
             list: The position of child 1 and child 2
         """
+        n_dims = self.problem.n_dims
         if self.crossover == "arithmetic":
             w1, w2 = self.crossover_arithmetic(dad, mom)
-        elif self.crossover == "one_point":
-            cut = self.generator.integers(1, self.problem.n_dims-1)
+        elif self.crossover in ["one_point", "multi_points"] and n_dims == 1:
+            w1, w2 = dad.copy(), mom.copy()
+        elif self.crossover == "one_point" or (self.crossover == "multi_points" and n_dims == 2):
+            cut = self.generator.integers(1, n_dims)
             w1 = np.concatenate([dad[:cut], mom[cut:]])
             w2 = np.concatenate([mom[:cut], dad[cut:]])
         elif self.crossover == "multi_points":
-            idxs = self.generator.choice(range(1, self.problem.n_dims-1), 2, replace=False)
+            idxs = self.generator.choice(range(1, n_dims), 2, replace=False)
             cut1, cut2 = np.min(idxs), np.max(idxs)
             w1 = np.concatenate([dad[:cut1], mom[cut1:cut2], dad[cut2:]])
             w2 = np.concatenate([mom[:cut1], dad[cut1:cut2], mom[cut2:]])
         else:           # uniform
-            flip = self.generator.integers(0, 2, self.problem.n_dims)
+            flip = self.generator.integers(0, 2, n_dims)
             w1 = dad * flip + mom * (1 - flip)
             w2 = mom * flip + dad * (1 - flip)
         return w1, w2
@@ -240,6 +257,7 @@ class BaseGA(Optimizer):
                 + swap --> same as flip: pm in range [0.5 -> 0.9]
                 + scramble --> should set the pm small enough such as: [0.4 -> 0.6]
                 + inversion --> like scramble [0.4 -> 0.6]
+        + With 1 dimension, "swap", "scramble" and "inversion" have nothing to change and return the child as it is.
 
         Args:
             child (np.array): The position of the child
@@ -247,7 +265,8 @@ class BaseGA(Optimizer):
         Returns:
             np.array: The mutated vector of the child
         """
-
+        if self.problem.n_dims == 1 and self.mutation != "flip":
+            return child
         if self.mutation_multipoints:
             if self.mutation == "swap":
                 for idx in range(self.problem.n_dims):
@@ -311,7 +330,7 @@ class BaseGA(Optimizer):
         """
         list_fitness = np.array([agent.target.fitness for agent in self.pop])
         pop_new = []
-        for i in range(0, int(self.pop_size/2)):
+        for i in range(0, self.pop_size, 2):
             ### Selection
             child1, child2 = self.selection_process__(list_fitness)
 
@@ -326,15 +345,12 @@ class BaseGA(Optimizer):
             child1 = self.correct_solution(child1)
             child2 = self.correct_solution(child2)
 
-            agent1 = self.generate_empty_agent(child1)
-            agent2 = self.generate_empty_agent(child2)
-
-            pop_new.append(agent1)
-            pop_new.append(agent2)
-
-            if self.mode not in self.AVAILABLE_MODES:
-                pop_new[-2].target = self.get_target(child1)
-                pop_new[-1].target = self.get_target(child2)
+            # With an odd population there is only one place left for the last pair.
+            for child in [child1, child2][:self.pop_size - i]:
+                agent = self.generate_empty_agent(child)
+                if self.mode not in self.AVAILABLE_MODES:
+                    agent.target = self.get_target(child)
+                pop_new.append(agent)
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)
         ### Survivor Selection
@@ -427,6 +443,7 @@ class SingleGA(BaseGA):
             + swap --> same as flip: pm in range [0.5 -> 0.9]
             + scramble --> should set the pm small enough such as: [0.4 -> 0.6]
             + inversion --> like scramble [0.4 -> 0.6]
+        + With 1 dimension, "swap", "scramble" and "inversion" have nothing to change and return the child as it is.
 
         Args:
             child (np.array): The position of the child
@@ -436,6 +453,8 @@ class SingleGA(BaseGA):
         """
         # Without crossover the child still points to a selected parent's solution.
         child = child.copy()
+        if self.problem.n_dims == 1 and self.mutation != "flip":
+            return child
         if self.mutation == "swap":
             idx1, idx2 = self.generator.choice(range(0, self.problem.n_dims), 2, replace=False)
             child[idx1], child[idx2] = child[idx2], child[idx1]
@@ -685,6 +704,7 @@ class MultiGA(BaseGA):
         + Mutated on the whole vector is effected by parameter: pm
             + flip --> (default in this case) should set the pm small such as: [0.01 -> 0.2]
             + swap --> should set the pm small such as: [0.01 -> 0.2]
+        + With 1 dimension, "swap" has nothing to change and returns the child as it is.
 
         Args:
             child (np.array): The position of the child
@@ -692,6 +712,8 @@ class MultiGA(BaseGA):
         Returns:
             np.array: The mutated vector of the child
         """
+        if self.problem.n_dims == 1 and self.mutation != "flip":
+            return child
         if self.mutation == "swap":
             for idx in range(self.problem.n_dims):
                 idx_swap = self.generator.choice(list(set(range(0, self.problem.n_dims)) - {idx}))

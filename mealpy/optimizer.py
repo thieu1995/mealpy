@@ -722,7 +722,7 @@ class Optimizer:
         """
         Args:
             pop: The population
-            k_way (float/int): The percent or number of solutions are randomized pick
+            k_way (float/int): The percent or number of solutions are randomized pick (at least `output` solutions)
             output (int): The number of outputs
             reverse (bool): set True when finding the worst fitness
 
@@ -731,6 +731,7 @@ class Optimizer:
         """
         if 0 < k_way < 1:
             k_way = int(k_way * len(pop))
+        k_way = max(k_way, output)
         list_id = self.generator.choice(range(len(pop)), k_way, replace=False)
         list_parents = [[idx, pop[idx].target.fitness] for idx in list_id]
         if self.problem.minmax == "min":
