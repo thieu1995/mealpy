@@ -48,6 +48,13 @@ class Logger:
                 formatter = logging.Formatter(format_str, datefmt="%Y/%m/%d %I:%M:%S %p")
             handler = logging.StreamHandler()
             handler.setFormatter(formatter)
-        if not logger.hasHandlers():
-            logger.addHandler(handler)
+        # The logger is shared by name, so keeping the first handler would
+        # send every later instance's messages to the first destination
+        # (e.g. a second Termination logging to another file, or file
+        # logging requested after a default/console instance). Replace the
+        # handlers so this call's destination is the one in effect.
+        for old_handler in list(logger.handlers):
+            logger.removeHandler(old_handler)
+            old_handler.close()
+        logger.addHandler(handler)
         return logger

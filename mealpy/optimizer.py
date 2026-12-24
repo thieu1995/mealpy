@@ -225,7 +225,12 @@ class Optimizer:
                 if isinstance(termination, Termination):
                     self.termination = termination
                 elif type(termination) == dict:
-                    self.termination = Termination(log_to=self.problem.log_to, log_file=self.problem.log_file, **termination)
+                    # Merge the problem log defaults with the supplied
+                    # options once, so a termination dict may override
+                    # log_to/log_file instead of colliding with them
+                    options = {"log_to": self.problem.log_to, "log_file": self.problem.log_file}
+                    options.update(termination)
+                    self.termination = Termination(**options)
                 else:
                     raise ValueError("Termination needs to be a dict or an instance of Termination class.")
                 self.termination.set_start_values(0, self.nfe_counter, time.perf_counter(), 0)

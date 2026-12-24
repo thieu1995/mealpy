@@ -73,3 +73,89 @@ def test_max_early_stop(max_early_stop, system_code):
     with pytest.raises(ValueError) as e:
         Termination(termination=term)
     assert e.type == ValueError
+
+
+def test_termination_dict_is_unpacked():
+    term = Termination(termination={"max_epoch": 10, "max_time": 5})
+    assert term.max_epoch == 10
+    assert term.max_time == 5
+
+
+def test_termination_dict_values_are_validated():
+    # Assert the parameter-specific error: a bare ValueError would also
+    # pass if the dict were ignored and every criterion were missing
+    with pytest.raises(ValueError, match="'max_epoch'"):
+        Termination(termination={"max_epoch": "FA"})
+
+
+def test_log_arguments_are_kept():
+    term = Termination(max_epoch=10, log_to="file", log_file="termination.log")
+    assert term.log_to == "file"
+    assert term.log_file == "termination.log"
+
+
+def test_explicit_criteria_take_precedence_over_dict():
+    term = Termination(max_epoch=3, termination={"max_epoch": 10, "max_fe": 100})
+    assert term.max_epoch == 3
+    # A criterion supplied only in the dict is retained
+    assert term.max_fe == 100
+
+
+def test_file_logging_writes_to_each_configured_file(tmp_path):
+    first_file = tmp_path / "first.log"
+    second_file = tmp_path / "second.log"
+    first = Termination(max_epoch=10, log_to="file", log_file=str(first_file))
+    first.logger.warning("message for the first file")
+    second = Termination(max_epoch=10, log_to="file", log_file=str(second_file))
+    second.logger.warning("message for the second file")
+    for handler in second.logger.handlers:
+        handler.flush()
+    assert "message for the first file" in first_file.read_text()
+    assert "message for the second file" not in first_file.read_text()
+    assert "message for the second file" in second_file.read_text()
+    assert "message for the first file" not in second_file.read_text()
+
+
+def test_file_logging_after_default_instance(tmp_path):
+    Termination(max_epoch=10)
+    log_file = tmp_path / "after-default.log"
+    term = Termination(max_epoch=10, log_to="file", log_file=str(log_file))
+    term.logger.warning("message after a default instance")
+    for handler in term.logger.handlers:
+        handler.flush()
+    assert "message after a default instance" in log_file.read_text()
+
+
+def _solve_counting_calls(termination):
+    import numpy as np
+    from mealpy import PSO, FloatVar
+
+    calls = 0
+
+    def sphere(solution):
+        nonlocal calls
+        calls += 1
+        return np.sum(solution ** 2)
+
+    problem = {
+        "obj_func": sphere,
+        "bounds": FloatVar(lb=(-10.0,) * 5, ub=(10.0,) * 5),
+        "log_to": None,
+    }
+    optimizer = PSO.OriginalPSO(epoch=10, pop_size=20)
+    optimizer.solve(problem, termination=termination, seed=42)
+    return calls
+
+
+def test_solve_stops_at_explicit_max_epoch_over_dict():
+    # 20 initial evaluations + 3 epochs of 20, not 10 epochs
+    term = Termination(max_epoch=3, termination={"max_epoch": 10, "max_fe": 100000})
+    assert _solve_counting_calls(term) == 80
+
+
+def test_solve_termination_dict_may_override_log_options(tmp_path):
+    log_file = tmp_path / "termination.log"
+    calls = _solve_counting_calls(
+        {"max_epoch": 3, "log_to": "file", "log_file": str(log_file)}
+    )
+    assert calls == 80

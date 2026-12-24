@@ -62,20 +62,33 @@ class Termination:
         self.max_time = max_time
         self.max_early_stop = max_early_stop
         self.epsilon = 1e-10
-        self.__set_keyword_arguments(kwargs)
-        self.validator = Validator(log_to="console", log_file=None)
         self.name, self.message, self.log_to, self.log_file = "Termination", "", None, None
+        self.__set_keyword_arguments(kwargs, {
+            "max_epoch": max_epoch, "max_fe": max_fe,
+            "max_time": max_time, "max_early_stop": max_early_stop,
+        })
+        self.validator = Validator(log_to="console", log_file=None)
         self.__set_condition(self.max_epoch, self.max_fe, self.max_time, self.max_early_stop)
         self.logger = Logger(self.log_to, log_file=self.log_file).create_logger(name=f"{__name__}.{__class__.__name__}",
                                     format_str='%(asctime)s, %(levelname)s, %(name)s [line: %(lineno)d]: %(message)s')
         self.logger.propagate = False
 
-    def __set_keyword_arguments(self, kwargs):
+    def __set_keyword_arguments(self, kwargs, explicit=None):
         if type(kwargs) == dict:
+            # Unpack a nested termination dict (e.g. Termination(termination=
+            # {"max_epoch": 10})). Explicit arguments take precedence over
+            # the dict: the named criteria are bound to the constructor
+            # parameters, so they never appear in kwargs and must be merged
+            # back in, or Termination(max_epoch=3, termination=
+            # {"max_epoch": 10}) would silently run for 10 epochs. A
+            # criterion supplied only in the dict is still retained.
+            merged = {}
             if type(kwargs.get("termination")) == dict:
-                for key, value in kwargs.items():
-                    setattr(self, key, value)
-            for key, value in kwargs.items():
+                merged.update(kwargs["termination"])
+            merged.update({key: value for key, value in kwargs.items() if key != "termination"})
+            if explicit:
+                merged.update({key: value for key, value in explicit.items() if value is not None})
+            for key, value in merged.items():
                 setattr(self, key, value)
 
     def __set_condition(self, max_epoch, max_fe, max_time, max_early_stop):
