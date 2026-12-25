@@ -236,3 +236,25 @@ def test_decode_after_bounds_are_renamed_keeps_both_values():
     problem = Problem(bounds=[FloatVar(name="left"), FloatVar(name="right")])
     problem.bounds[1].name = "left"
     assert problem.decode_solution(np.array([1.5, 2.5])) == {"left": 1.5, "left_2": 2.5}
+
+
+@pytest.mark.parametrize("var_class, lb, ub", [
+    (FloatVar, 10., 0.),
+    (FloatVar, (0., 10.), (5., 5.)),
+    (FloatVar, float("nan"), 1.),
+    (FloatVar, 0., float("inf")),
+    (FloatVar, (), ()),
+    (IntegerVar, 10, 0),
+    (IntegerVar, (0, 10), (5, 5)),
+    (IntegerVar, float("nan"), 1),
+    (IntegerVar, 0, float("inf")),
+    (IntegerVar, (), ()),
+])
+def test_numeric_var_rejects_invalid_bounds(var_class, lb, ub):
+    with pytest.raises(ValueError, match="lb or ub"):
+        var_class(lb=lb, ub=ub)
+
+
+def test_numeric_var_allows_equal_bounds():
+    np.testing.assert_array_equal(FloatVar(lb=1., ub=1.).decode([5.]), [1.])
+    np.testing.assert_array_equal(IntegerVar(lb=3, ub=3).decode([3.]), [3])
