@@ -6,6 +6,9 @@
 
 from mealpy import BBO, CEM, COA, CompSO, DE, HO, MDE, PO, PSO, FloatVar, Problem, WOA, Tuner
 from mealpy.tuner import ParameterGrid
+from mealpy.utils.agent import Agent
+from mealpy.utils.history import History
+from mealpy.utils.target import Target
 import numpy as np
 import os
 import pytest
@@ -120,6 +123,24 @@ def test_tuner_n_jobs_one_runs_sequentially():
     tuner.execute(objective, n_trials=2, n_jobs=1, verbose=False)
     assert len(tuner.df_loss) == 2
     assert model.pop_size == 10
+
+
+@pytest.mark.parametrize("minmax, sign", [("min", 1), ("max", -1)])
+def test_tuner_best_params_follow_minmax(problem, monkeypatch, minmax, sign):
+    # Epochs 2 and 3 share the best mean, and epoch 3 has the smaller spread.
+    scores = {1: (9., 11.), 2: (1., 7.), 3: (3., 5.)}
+
+    def solve(self, *args, **kwargs):
+        self.history = History()
+        return Agent(target=Target(sign * next(trials[self.epoch])))
+
+    trials = {epoch: iter(values) for epoch, values in scores.items()}
+    monkeypatch.setattr(WOA.OriginalWOA, "solve", solve)
+    tuner = Tuner(WOA.OriginalWOA(epoch=1, pop_size=10), {"epoch": [1, 2, 3]})
+    tuner.execute(dict(problem, minmax=minmax), n_trials=2, verbose=False)
+    assert tuner.best_params == {"epoch": 3}
+    assert tuner.best_score == sign * 4.
+    assert tuner.best_algorithm.epoch == 3
 
 
 @pytest.mark.parametrize("para_grids",
