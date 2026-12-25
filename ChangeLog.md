@@ -206,6 +206,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   occurrences receive unique suffixes without renaming caller-owned variables or replacing explicitly supplied names.
   The static decoder applies the same rules to both sequences and iterators.
 + Fix `Tuner.execute(n_jobs=1)` to run trials sequentially as documented (PR #298).
++ Restore full fuzzy membership at the first and last iteration boundaries so `FuzzyGWO` uses the intended
+  leader weights in the final epoch for both pyramid types (PR #299).
++ Extend CI coverage to Python 3.14 and 3.15 while retaining Python 3.8 as the minimum supported version.
 + Update docs, examples, and tests.
 
 

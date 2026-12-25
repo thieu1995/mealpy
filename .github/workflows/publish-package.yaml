@@ -18,13 +18,21 @@ permissions:
 
 jobs:
   build:
-    # setup-python has no Ubuntu 26.04 builds for Python 3.8 or 3.9.
-    runs-on: ${{ (matrix.python-version == '3.8' || matrix.python-version == '3.9') && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+        include:
+          # setup-python has no Ubuntu 26.04 builds for Python 3.8 or 3.9.
+          - {python-version: "3.8", os: ubuntu-24.04}
+          - {python-version: "3.9", os: ubuntu-24.04}
+          - {python-version: "3.10", os: ubuntu-latest}
+          - {python-version: "3.11", os: ubuntu-latest}
+          - {python-version: "3.12", os: ubuntu-latest}
+          - {python-version: "3.13", os: ubuntu-latest}
+          - {python-version: "3.14", os: ubuntu-latest}
+          - {python-version: "3.15", os: ubuntu-latest}
 
     steps:
       - name: Checkout repository
@@ -44,14 +52,21 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[dev]"
+          python -m pip check
 
       - name: Run tests
         run: |
-          pytest \
+          coverage_args=()
+          if [[ "${{ matrix.python-version }}" != '3.8' ]]; then
+            # pytest-cov 7 delegates subprocess coverage to coverage.py.
+            coverage_args+=(--cov-config=.github/coverage-subprocess.ini)
+          fi
+          python -m pytest \
             --doctest-modules \
             --junitxml=junit/pytest-results-${{ matrix.python-version }}.xml \
             --cov=$PROJECT_NAME \
             --cov-report=xml \
+            "${coverage_args[@]}" \
             tests/
 
       - name: Run Flake8

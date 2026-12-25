@@ -66,6 +66,8 @@ setuptools.setup(
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
+        "Programming Language :: Python :: 3.15",
         "Topic :: System :: Benchmark",
         "Topic :: Scientific/Engineering",
         "Topic :: Scientific/Engineering :: Mathematics",
@@ -78,9 +80,21 @@ setuptools.setup(
         "Topic :: Software Development :: Libraries :: Python Modules",
         "Topic :: Utilities",
     ],
-    install_requires=[ "numpy>=1.17.1", "scipy>=1.7.1", "pandas>=1.2.0", "matplotlib>=3.1.3", "tqdm>=4.66.0"],
+    install_requires=[
+        "numpy>=1.17.1",
+        "scipy>=1.7.1",
+        "pandas>=1.2.0",
+        "matplotlib>=3.1.3",
+        "tqdm>=4.66.0",
+    ],
     extras_require={
-        "dev": ["pytest>=7.0", "twine>=4.0.1", "pytest-cov==4.0.0", "flake8>=4.0.1"],
+        "dev": [
+            "pytest>=7.0",
+            "pytest-cov>=5,<7; python_version == '3.8'",
+            "pytest-cov>=7.1; python_version >= '3.9'",
+            "flake8>=4.0.1",
+            "twine>=4.0.1",
+        ],
     },
     python_requires='>=3.8',
 )
