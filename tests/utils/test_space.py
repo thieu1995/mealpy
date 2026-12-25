@@ -236,3 +236,21 @@ def test_decode_after_bounds_are_renamed_keeps_both_values():
     problem = Problem(bounds=[FloatVar(name="left"), FloatVar(name="right")])
     problem.bounds[1].name = "left"
     assert problem.decode_solution(np.array([1.5, 2.5])) == {"left": 1.5, "left_2": 2.5}
+
+
+@pytest.mark.parametrize("solution", [[0.5], [0.5, 5., 999.], [[0.5, 5.]], 0.5])
+def test_decode_and_correct_solution_reject_wrong_length(solution):
+    problem = Problem(bounds=[FloatVar(lb=-1., ub=1., name="x"), FloatVar(lb=0., ub=10., name="y")])
+
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.decode_solution(solution)
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.correct_solution(solution)
+
+
+@pytest.mark.parametrize("solution", [[[0.5]], [[0.5], [5.], [9.]]])
+def test_encode_solution_rejects_wrong_number_of_values(solution):
+    problem = Problem(bounds=[FloatVar(lb=-1., ub=1., name="x"), FloatVar(lb=0., ub=10., name="y")])
+
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.encode_solution(solution)

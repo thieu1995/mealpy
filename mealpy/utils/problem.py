@@ -112,10 +112,28 @@ class Problem:
         return self.__class__.__name__
 
     @staticmethod
+    def _validate_solution_length(x, expected, kind):
+        # Slicing a short solution would silently drop variables, and extra
+        # values would be ignored, so require an exact one-dimensional match.
+        shape = np.shape(x)
+        if len(shape) != 1 or shape[0] != expected:
+            raise ValueError(f"Expected {expected} values for {kind} solution, got shape {shape}.")
+        return x
+
+    @staticmethod
     def encode_solution_with_bounds(x, bounds):
+        bounds = tuple(bounds)
+        if isinstance(x, (str, bytes, dict)):
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {type(x).__name__}.")
+        try:
+            values = tuple(x)
+        except TypeError:
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {type(x).__name__}.") from None
+        if len(values) != len(bounds):
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {len(values)}.")
         x_new = []
-        for idx, var in enumerate(bounds):
-            x_new += list(var.encode(x[idx]))
+        for value, var in zip(values, bounds):
+            x_new += list(var.encode(value))
         return np.array(x_new)
 
     @staticmethod
@@ -143,6 +161,7 @@ class Problem:
     def decode_solution_with_bounds(x, bounds):
         # Materialize once so caller-provided iterators are decoded in full.
         bounds = tuple(bounds)
+        x = Problem._validate_solution_length(x, sum(var.n_vars for var in bounds), "decoded")
         x_new, n_vars = {}, 0
         for name, var in zip(Problem._unique_bound_names(bounds), bounds):
             temp = var.decode(x[n_vars:n_vars + var.n_vars])
@@ -155,8 +174,10 @@ class Problem:
 
     @staticmethod
     def correct_solution_with_bounds(x: Union[List, Tuple, np.ndarray], bounds: List) -> np.ndarray:
+        bounds = tuple(bounds)
+        x = Problem._validate_solution_length(x, sum(var.n_vars for var in bounds), "corrected")
         x_new, n_vars = [], 0
-        for idx, var in enumerate(bounds):
+        for var in bounds:
             x_new += list(var.correct(x[n_vars:n_vars+var.n_vars]))
             n_vars += var.n_vars
         return np.array(x_new)
