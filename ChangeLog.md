@@ -14,95 +14,32 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 
 # Version 3.1.0
 
-+ Add `tqdm` to mealpy when `log_to` != `console`.
-+ Fix bug division by 0 in `levy` function.
-+ Update `Agent` class to have fully complete functions.
-+ Add `DevWOA` for developed version of Whale
-+ Add `Stellar Oscillation Optimizer (SOO)` to `physics-based` group
-+ Add `Enzyme Action Optimizer (EAO)` to `bio-based` group.
-+ Add `Starfish Optimization Algorithm (StarfishOA)` to `bio-based` group.
-+ Add `Dream Optimization Algorithm (DOA)` to `human-based` group.
-+ Add `Mirage Search Optimization (MSO)` to `physics-based` group.
-+ Add `Tianji's Horse Racing Optimization (THRO)` to the new `game-based` group.
-+ Re-Add `Black Widow Optimization Algorithm (BWOA)` to the `evolutionary-based` group.
-+ Fix error in `OriginalBBOA` evolve function.
-+ Add `Chimp Optimization Algorithm (ChOA)` to the `swarm-based` group.
-+ Add `Reptile Search Algorithm (RSA)` to the `swarm-based` group.
-+ Add `Gekko Japonicus Algorithm (GJA)` to the `swarm-based` group.
-+ Add `Beluga Whale Optimization (BWO)` to the `swarm-based` group.
-+ Add `Dung Beetle Optimization (DBO)` to the `swarm-based` group.
-+ Add `Kepler Optimization Algorithm (KOA)` to the `physics-based` group.
-+ Add `Whale Optimization Algorithm with Modified Mutualism (WOAmM)` to the `swarm-based` group.
-+ Fix bug in `OriginalWOA` algorithm for calculating on multi-dimensions instead of single value.
-+ Update `OriginalWOA` without greedy selection.
-+ Add `Cosmic Evolution Optimization (CEO)` to the `physics-based` group.
-+ Add `Electric Eel Foraging Optimization (EEFO)` to the `swarm-based` group.
-+ Add `Artificial Protozoa Optimizer (APO)` to the `bio-based` group
-+ Add `Artificial Protozoa Optimizer (APO)` to the `bio-based` group
-+ Add `General Relativity Search Algorithm (GRSA)` to the `physics-based` group
-+ Add `Light Spectrum Optimizer (LSO)` to the `physics-based` group
-+ Add `Kirchhoff's Law Algorithm (KLA)` to the `physics-based` group
-+ Add `Market Game Optimization Algorithm (MGOA)` to the `human-based` group
-+ Add `Artificial Algae Algorithm (AAA)` to the `bio-based` group
-+ Add `Narwhal Optimization Algorithm (NWOA)` and `Narwhal Optimization (NO)` to the swarm-based group
-+ Add `Owl Search Algorithm (OSA)` to the `swarm-based` group
-+ Add `Dandelion Optimizer (DandelionO)` to the `swarm-based` group
-+ Add `Red Fox Optimization (RFO)` to the `swarm-based` group
-+ Add `Crayfish Optimization Algorithm (CrayfishOA)` to the `swarm-based` group
-+ Add `Cuckoo Catfish Optimizer (CCO)` to the `swarm-based` group
-+ Add `Wave Optics Optimizer (WOO)` to the `physics-based` group
-+ Add `Archerfish Hunting Optimizer (AHO)` to the `swarm-based` group
-+ Add `Red Fox Optimization (RFO)` to the `swarm-based` group
-+ Add `Dove Swarm Optimization (DSO)` to the `swarm-based` group
-+ Update `levy-flight` in `Moth Search Algorithm (MSA)`
-+ Add `Tree Seed Algorithm (TSeedA)` in `bio-based` group
-+ Add `Secretary Bird Optimization Algorithm (SBOA)` in `bio-based` group
-+ Add `Chameleon Swarm Algorithm (ChameleonSA) and its improved version IChameleonSA` in the `swarm-based` group
-+ Add `White Shark Optimizer (WSO)` in the `swarm-based` group
-+ Add `Multiple Learning FA based on Gender Difference (MLFA-GD)` in `FFA` class of the `swarm-based` group
-+ Rename `OriginalSSpiderA` class to `DevSSpiderA` in the `swarm-based` group
-+ Add `Mantis Shrimp Optimization Algorithm (MShOA)` (2 version `OriginalMShOA` and `DevMShOA`) to the new `swarm-based` group.
-+ Update docstring for `swarm-based optimizers`
-+ Add `Fire Hawk Optimization (FHO)` to the `swarm-based` group.
-+ Add `Orca Optimization Algorithm (OrcaOA)` and `Orca Predation Algorithm (OrcaPA)` in `ORCA` module in the `swarm-based` group.
-+ Fix bug in `BCO` and `EOA` optimizers.
-+ Rename `DevTLO` to `ETLBO` class.
-+ Update `get_best_agent`, `get_worst_agent` and `get_sorted_population` with the returning of index in Optimizer.
-+ Add `Political Optimizer (PO)` to the `human-based` group
-+ Add `Incomprehensible but Intelligible-in-time Logics Algorithm (ILA)` to the `human-based` group
-+ Fix bug `#281` in `OriginalGWO` and add `DevGWO`.
-+ Fix bug `#280` in `WSO`.
-+ Fix bug `#279` in `HBA`.
-+ Fix bug `#278` in `FLA`.
-+ Fix bug `#282` in `DE`.
-+ `OriginalSHADE` has been corrected to follow the original SHADE formulation.
-  Its behavior may differ from previous Mealpy versions. The previous Mealpy implementation is preserved as `DevSHADE`.
-  + `OriginalL_SHADE` now implements the original L-SHADE algorithm. The previous Mealpy implementation is preserved as `DevL_SHADE`.
-  `L_SHADE` remains temporarily available as a deprecated alias.
-+ Add `Hippopotamus Optimization (HO)` algorithm in the `swarm-based` group
-+ Add `Competitive Swarm Optimizer (CompSO)` algorithm in the `swarm-based` group
-+ Add `Quantum Delta-Potential-Well-Based Particle Swarm Optimization (QDPSO)` to the `swarm-based` group.
-+ Add `Artificial Hummingbird Algorithm (AHA)` to the `swarm-based` group.
-+ Add `Cheetah Optimizer (CO)` to the `swarm-based` group.
-+ Add `Geometric Mean Optimizer (GMO)` to the `math-based` group.
-+ Add `Flow Direction Algorithm (FDA)` to the `physics-based` group.
-+ Add `Musk Ox Optimizer (MO)` to the `swarm-based` group.
-+ Add `Glider Snake Optimizer (GSO)` to the `swarm-based` group.
-+ Add `Coordination Core-Ligand Collaborative Optimizer (CLCO)` to the new `chemistry-based` group.
-+ Add `Farthest Better or Nearest Worse Optimizer (FNO)` to the `math-based` group.
-+ Add `Superb Fairy-wren Optimization Algorithm (SFOA)` to the `swarm-based` group.
-+ Add `Schrodinger Optimizer (SRA)` to the `physics-based` group.
-+ Add `Cultural History Optimization Algorithm (CHOA)` to the `human-based` group.
-+ Add `Divine Religions Algorithm (DRA)` to the `human-based` group.
-+ Add `Eel and Grouper Optimizer (EGO)` to the `swarm-based` group.
-+ Add `Quadratic Interpolation Optimization (QIO)` to the `math-based` group.
-+ Add `Animated Oat Optimization (AOO)` to the `bio-based` group.
-+ Add `Catch Fish Optimization Algorithm (CFOA)` to the `swarm-based` group.
-+ Fix `ParameterGrid` indexing on NumPy 2 and match the iteration order (#287).
-+ Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
-+ Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
-+ Fix `OriginalDOA` exploitation for one-dimensional problems.
+MEALPY 3.1.0 expands the optimizer catalog and improves evaluation accuracy, reproducibility, and discrete optimization.
+
+## 🚀 New optimizers
+
++ **Bio-inspired** — Artificial Algae Algorithm (`AAA`), Animated Oat Optimization (`AOO`), Artificial Protozoa Optimizer (`APO`), Enzyme Action Optimizer (`EAO`), Secretary Bird Optimization Algorithm (`SBOA`), Starfish Optimization Algorithm (`StarfishOA`), and Tree Seed Algorithm (`TSeedA`).
++ **Chemistry** — Coordination Core-Ligand Collaborative Optimizer (`CLCO`).
++ **Evolutionary** — Black Widow Optimization Algorithm (`BWOA`) and Multi-population based Differential Evolution (`MDE`). `OriginalMDE` follows the paper and `DevMDE` follows the author's MATLAB implementation (#286).
++ **Game** — Tianji's Horse Racing Optimization (`THRO`).
++ **Human** — Cultural History Optimization Algorithm (`CHOA`), Dream Optimization Algorithm (`DOA`), Divine Religions Algorithm (`DRA`), Incomprehensible but Intelligible-in-time Logics Algorithm (`ILA`), Market Game Optimization Algorithm (`MGOA`), and Political Optimizer (`PO`).
++ **Mathematics** — Farthest Better or Nearest Worse Optimizer (`FNO`), Geometric Mean Optimizer (`GMO`), and Quadratic Interpolation Optimization (`QIO`).
++ **Physics** — Cosmic Evolution Optimization (`CEO`), Flow Direction Algorithm (`FDA`), General Relativity Search Algorithm (`GRSA`), Kirchhoff's Law Algorithm (`KLA`), Kepler Optimization Algorithm (`KOA`), Light Spectrum Optimizer (`LSO`), Mirage Search Optimization (`MSO`), Stellar Oscillation Optimizer (`SOO`), and Schrödinger Optimizer (`SRA`).
++ **Swarm** — Artificial Hummingbird Algorithm (`AHA`), Archerfish Hunting Optimizer (`AHO`), Beluga Whale Optimization (`BWO`), Cuckoo Catfish Optimizer (`CCO`), Catch Fish Optimization Algorithm (`CFOA`), Cheetah Optimizer (`CO`), Chimp Optimization Algorithm (`ChOA`), Chameleon Swarm Algorithm (`ChameleonSA`), Competitive Swarm Optimizer (`CompSO`), Crayfish Optimization Algorithm (`CrayfishOA`), Dung Beetle Optimization (`DBO`), Dove Swarm Optimization (`DSO`), Dandelion Optimizer (`DandelionO`), Electric Eel Foraging Optimization (`EEFO`), Eel and Grouper Optimizer (`EGO`), Fire Hawk Optimization (`FHO`), Gekko Japonicus Algorithm (`GJA`), Glider Snake Optimizer (`GSO`), Hippopotamus Optimization (`HO`), Musk Ox Optimizer (`MO`), Mantis Shrimp Optimization Algorithm (`MShOA`), Narwhal Optimization Algorithm and Narwhal Optimization (`NWOA` and `NO`), Orca Optimization Algorithm and Orca Predation Algorithm (`ORCA`), Owl Search Algorithm (`OSA`), Red Fox Optimization (`RFO`), Reptile Search Algorithm (`RSA`), Superb Fairy-wren Optimization Algorithm (`SFOA`), and White Shark Optimizer (`WSO`).
++ **New variants** — `DevGWO`, `MLFA_GD`, `QDPSO`, `DevWOA`, `OriginalWOAmM`, and `DevWOAmM`. `ChameleonSA` and `MShOA` also include improved or developed variants.
+
+## 🔄 Optimizer updates and compatibility
+
++ `OriginalSHADE` and `OriginalL_SHADE` now follow their respective papers. Choose `DevSHADE` or
+  `DevL_SHADE` to reproduce the previous MEALPY variants. `L_SHADE` is a deprecated alias for `DevL_SHADE`.
++ `OriginalWOA` now computes updates across dimensions and follows the original update rule without greedy selection.
++ `OriginalSSpiderA` is now `DevSSpiderA`, and `DevTLO` is now `ETLBO`.
++ The optimizer helpers for best, worst, and sorted agents return population indices alongside their results. Update callers to unpack both values.
+
+## ⚙️ Framework and utilities
+
 + Fix duplicate agents and missing function evaluation counts during parallel population initialization (#288).
++ Start the function evaluation counter at zero and reset it for every solve. Problem construction no longer evaluates the objective (#289).
 + Fix missing custom agent properties when passing `starting_solutions` to `solve()` in `swarm`, `thread`, and `process` modes.
   + **For custom optimizers, keep the default `generate_agent()` whenever possible.** Override either or both of the following methods.
     + Use `generate_empty_agent(self, solution=None)` to initialize properties that do not require fitness, such as velocity.
@@ -115,8 +52,6 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     sequential even in `thread` and `process` modes. If you bypass `super().generate_agent()`, use `self.get_target()`
     to count evaluations and return `self._finalize_agent(agent)` after setting `agent.target`.
   + Override `generate_population()` only if your algorithm requires a custom population initialization strategy.
-+ Run Python 3.8 and 3.9 CI jobs on Ubuntu 24.04 so GitHub Actions can install both versions.
-+ Add `Multi-population based Differential Evolution (MDE)` to the `evolutionary-based` group: `OriginalMDE` follows the paper and `DevMDE` follows the author's MATLAB code.
 + Fix skipped parameter validation and stale derived values in `Tuner` and `Optimizer.set_parameters()`.
   + Both paths apply updates to the original constructor inputs and run the optimizer's constructor again.
     This preserves dependent defaults and validates related parameters together before evaluating the objective.
@@ -145,6 +80,21 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + **For custom optimizers**, keep hyperparameters in `__init__()` and reset run-specific values in `initialize_variables()`.
     This hook runs before MEALPY checks `starting_solutions`. For state that depends on the initial population,
     override `initialization()` and call `super().initialization()` before reading `self.pop`.
++ Fix `ParameterGrid` indexing on NumPy 2 and match the iteration order (#287).
++ Fix negative indexing across `ParameterGrid` sub-grids and raise `IndexError` for indices below `-len(grid)`.
++ Fix `Tuner.execute(n_jobs=1)` to run trials sequentially as documented (PR #298).
++ Fix nested `Termination` criteria and logging options. Direct arguments override dictionary values, including
+  `None` to disable a criterion. Stopping messages use the configured termination logger, and termination
+  loggers with different destinations keep separate handlers (PR #295).
++ Validate the number of weights in `Target` and `Target.calculate_fitness()` after flattening array-like weights
+  (PR #296). Both accept default weights of one and broadcast scalar weights, including zero-dimensional NumPy arrays.
+  Recalculating fitness also updates the stored weights so copies retain the same fitness.
++ Preserve every variable when decoding bounds with repeated names. The first occurrence keeps its name and later
+  occurrences receive unique suffixes without renaming caller-owned variables or replacing explicitly supplied names.
+  The static decoder applies the same rules to both sequences and iterators (#297).
+
+## 🎲 Reproducibility
+
 + Fix `OriginalPSS` sampling. Latin hypercube sampling now uses the generator seeded by `solve(seed=...)`.
   Monte Carlo sampling now returns the requested population size and number of dimensions.
 + Fix seeded runs of `DE.JADE`, `SHADE.DevSHADE`, `SHADE.DevL_SHADE` (including the deprecated `SHADE.L_SHADE` alias)
@@ -152,17 +102,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 + Give the optimizer and each variable in `Problem.bounds` separate random streams. Variables with identical limits no longer
   repeat the same draws. Reusing the same seed and ordered bounds reproduces the streams, including after `Problem.set_seed()`.
   The first variable retains its previous stream, but seeded optimization results can differ from earlier versions.
-+ Fix population evaluation in `swarm`, `thread` and `process` modes for two optimizers.
-  + `OriginalSOO` evaluates each stage separately, avoiding duplicate evaluations and mismatched population sizes.
-  + `DevSSpiderA` evaluates all trial positions before selection and updates vibration intensity for accepted moves.
-+ Fix crossover for low-dimensional problems.
-  + `OriginalCRO` and `OCRO` inherit a single coordinate from a randomly chosen parent in one dimension.
-  + `ImprovedNMRA` copies at least one coordinate from its partner, including in one and two dimensions.
-  + `OriginalSSpiderO` uses the two internal cuts in three dimensions and a single split in one or two dimensions
-    when segment crossover is requested.
-+ `OriginalGSKA` and `DevGSKA` now require `0 < pb < 0.5` so the middle group has a positive share.
-  If rounding or excluding the current individual leaves a group empty, the remaining ranks are split into
-  three nonempty groups. This also supports `pop_size=10` with the default `pb=0.1`.
+
+## 🧩 Decision variables
+
 + Fix `TransferBinaryVar` and `TransferBoolVar`.
   + Both classes honor `lb` (default `-8`) when bounding transfer inputs (PR #292). This can change seeded results.
   + `decode()` now reads the sampled 0/1 mask as integers or booleans without drawing new random numbers.
@@ -179,6 +121,9 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     values of the requested type. Equivalent sequences share one code.
   + Existing encoded labels and seeded runs can change for affected problems. Re-encode saved solutions from
     their original labels before reusing them.
+
+## 🐛 Optimizer fixes
+
 + Fix mismatches between stored solutions and fitness in 16 optimizers. Results can change even with the same seed.
   + `OriginalAAA`, `SingleGA`, `OriginalBeesA`, `ProbBeesA`, `OriginalHBO`, `OriginalICA` and `OriginalTHRO` now
     update trial positions without modifying parents or previously saved solutions.
@@ -188,6 +133,20 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
     `LevyTWO` applies Levy flights to the selected teams.
   + `OriginalFOA`, `DevFOA` and `WhaleFOA` transform random and trial positions into smell values once and
     preserve encoded `starting_solutions` supplied to `solve()`.
++ `Agent.copy()` isolates mutable state, including the solution, target, and custom properties (#291).
++ Fix GA mutation so inversion and scramble sort their cut points and offspring updates preserve their parents (#290, #294).
++ Fix `OriginalGA` evolution, preserve small and odd population sizes, and handle low-dimensional crossover and roulette selection with only one positive weight (#294).
++ Fix population evaluation in `swarm`, `thread` and `process` modes for two optimizers.
+  + `OriginalSOO` evaluates each stage separately, avoiding duplicate evaluations and mismatched population sizes.
+  + `DevSSpiderA` evaluates all trial positions before selection and updates vibration intensity for accepted moves.
++ Fix crossover for low-dimensional problems.
+  + `OriginalCRO` and `OCRO` inherit a single coordinate from a randomly chosen parent in one dimension.
+  + `ImprovedNMRA` copies at least one coordinate from its partner, including in one and two dimensions.
+  + `OriginalSSpiderO` uses the two internal cuts in three dimensions and a single split in one or two dimensions
+    when segment crossover is requested.
++ `OriginalGSKA` and `DevGSKA` now require `0 < pb < 0.5` so the middle group has a positive share.
+  If rounding or excluding the current individual leaves a group empty, the remaining ranks are split into
+  three nonempty groups. This also supports `pop_size=10` with the default `pb=0.1`.
 + Fix exceptions in five optimizers. Seeded results can change for affected runs.
   + `ABFO` restores the population size after removing duplicate solutions, including when the search space is smaller
     than the population. Zero total fitness and `N_adapt=0` no longer cause division by zero.
@@ -196,22 +155,29 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
   + `OriginalNRO` uses each coordinate's Lévy step when updating the ion and retains fractional steps until correction.
   + `OriginalTS` retains its current evaluated solution when all moves are filtered out. Optimizer history reports
     zero exploration when population diversity is zero throughout the run.
-+ Fix nested `Termination` criteria and logging options. Direct arguments override dictionary values, including
-  `None` to disable a criterion. Stopping messages use the configured termination logger, and termination
-  loggers with different destinations keep separate handlers (PR #295).
-+ Validate the number of weights in `Target` and `Target.calculate_fitness()` after flattening array-like weights
-  (PR #296). Both accept default weights of one and broadcast scalar weights, including zero-dimensional NumPy arrays.
-  Recalculating fitness also updates the stored weights so copies retain the same fitness.
-+ Preserve every variable when decoding bounds with repeated names. The first occurrence keeps its name and later
-  occurrences receive unique suffixes without renaming caller-owned variables or replacing explicitly supplied names.
-  The static decoder applies the same rules to both sequences and iterators.
-+ Fix `Tuner.execute(n_jobs=1)` to run trials sequentially as documented (PR #298).
++ Fix `OriginalDOA` to use each dimension's bounds during exploitation, preventing `IndexError` when the population exceeds the number of dimensions (#285).
++ Fix `OriginalDOA` exploitation for one-dimensional problems.
 + Restore full fuzzy membership at the first and last iteration boundaries so `FuzzyGWO` uses the intended
   leader weights in the final epoch for both pyramid types (PR #299).
-+ Extend CI coverage to Python 3.14 and 3.15 while retaining Python 3.8 as the minimum supported version.
-+ Update docs, examples, and tests.
++ Fix bug division by 0 in `levy` function.
++ Fix error in `OriginalBBOA` evolve function.
++ Fix bug in `BCO` and `EOA` optimizers.
++ Update `levy-flight` in `Moth Search Algorithm (MSA)`
++ Fix bug `#281` in `OriginalGWO`.
++ Fix bug `#280` in `WSO`.
++ Fix bug `#279` in `HBA`.
++ Fix bug `#278` in `FLA`.
++ Fix bug `#282` in `DE`.
 
+## 📚 Documentation, testing, and Python support
 
++ Document all 306 public optimizer classes across 11 families. CI builds Sphinx with warnings treated as errors and checks each class against the generated API inventory.
++ Refresh runnable examples and notebooks with current APIs, problem explanations, and reproducible settings where applicable. Correct the scheduling and routing constraints and keep held-out test data out of model tuning.
++ Consolidate optimizer smoke tests and retain focused regression tests in their algorithm families. Add a developer test guide.
++ Show progress via `tqdm` when `log_to` is set to a destination other than the console or when console logging is disabled.
++ Support Python 3.8 and later and test all versions from 3.8 through 3.15 in CI. The Python 3.8 and 3.9 jobs use Ubuntu 24.04.
+
+[Full comparison with v3.0.3](https://github.com/thieu1995/mealpy/compare/v3.0.3...v3.1.0)
 
 ---
 
