@@ -28,7 +28,7 @@ population-based metaheuristics (PBMs), which are among the most popular algorit
 For detailed updates in each new version, please refer to the [ChangeLog](/ChangeLog.md) file.
 
 * **Free software:** MIT license
-* **Total algorithms**: 233 (206 official (original, hybrid, variants), 27 developed)
+* **Optimizer classes:** 306 across 11 families
 * **Documentation:** https://mealpy.readthedocs.io/en/latest/
 * **Python versions:** 3.8 and later. CI tests Python 3.8 through 3.15.
 * **Dependencies:** numpy, scipy, pandas, matplotlib, tqdm

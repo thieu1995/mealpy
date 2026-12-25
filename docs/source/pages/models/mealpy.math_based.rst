@@ -33,10 +33,26 @@ mealpy.math\_based.CircleSA module
    :show-inheritance:
    :undoc-members:
 
+FNO module
+----------
+
+.. automodule:: mealpy.math_based.FNO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.math\_based.GBO module
 -----------------------------
 
 .. automodule:: mealpy.math_based.GBO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+GMO module
+----------
+
+.. automodule:: mealpy.math_based.GMO
    :members:
    :show-inheritance:
    :undoc-members:
@@ -61,6 +77,14 @@ mealpy.math\_based.PSS module
 -----------------------------
 
 .. automodule:: mealpy.math_based.PSS
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+QIO module
+----------
+
+.. automodule:: mealpy.math_based.QIO
    :members:
    :show-inheritance:
    :undoc-members:

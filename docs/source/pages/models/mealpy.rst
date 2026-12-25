@@ -9,6 +9,7 @@ Subpackages
    :maxdepth: 4
 
    mealpy.bio_based
+   mealpy.chemistry_based
    mealpy.evolutionary_based
    mealpy.game_based
    mealpy.human_based

@@ -11,10 +11,8 @@ Introduction
 .. note::
     **Current Project Status**
 
-    * **Current version:** ``3.0.3``
-    * **Total algorithms:** 233
-        * 206 official implementations (originals, hybrids, and variants)
-        * 27 custom-developed algorithms by our core development team
+    * **Documentation version:** |release|
+    * **Optimizer classes:** 306 across 11 families. See the :ref:`generated classification table <optimizer-classification>` for the full list and metadata.
 
     *Check out all historical updates on the* `PyPI Releases Page <https://pypi.org/project/mealpy/#history>`_.
 

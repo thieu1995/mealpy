@@ -25,6 +25,14 @@ mealpy.swarm\_based.AGTO module
    :show-inheritance:
    :undoc-members:
 
+AHA module
+----------
+
+.. automodule:: mealpy.swarm_based.AHA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.AHO module
 ------------------------------
 
@@ -121,10 +129,34 @@ mealpy.swarm\_based.CCO module
    :show-inheritance:
    :undoc-members:
 
+CFOA module
+-----------
+
+.. automodule:: mealpy.swarm_based.CFOA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+CO module
+---------
+
+.. automodule:: mealpy.swarm_based.CO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.COA module
 ------------------------------
 
 .. automodule:: mealpy.swarm_based.COA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+CompSO module
+-------------
+
+.. automodule:: mealpy.swarm_based.CompSO
    :members:
    :show-inheritance:
    :undoc-members:
@@ -221,6 +253,14 @@ mealpy.swarm\_based.EEFO module
 -------------------------------
 
 .. automodule:: mealpy.swarm_based.EEFO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+EGO module
+----------
+
+.. automodule:: mealpy.swarm_based.EGO
    :members:
    :show-inheritance:
    :undoc-members:
@@ -329,6 +369,14 @@ mealpy.swarm\_based.GOA module
    :show-inheritance:
    :undoc-members:
 
+GSO module
+----------
+
+.. automodule:: mealpy.swarm_based.GSO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.GTO module
 ------------------------------
 
@@ -369,6 +417,14 @@ mealpy.swarm\_based.HHO module
    :show-inheritance:
    :undoc-members:
 
+HO module
+---------
+
+.. automodule:: mealpy.swarm_based.HO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.JA module
 -----------------------------
 
@@ -389,6 +445,14 @@ mealpy.swarm\_based.MGO module
 ------------------------------
 
 .. automodule:: mealpy.swarm_based.MGO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+MO module
+---------
+
+.. automodule:: mealpy.swarm_based.MO
    :members:
    :show-inheritance:
    :undoc-members:
@@ -525,6 +589,14 @@ mealpy.swarm\_based.SFO module
 ------------------------------
 
 .. automodule:: mealpy.swarm_based.SFO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+SFOA module
+-----------
+
+.. automodule:: mealpy.swarm_based.SFOA
    :members:
    :show-inheritance:
    :undoc-members:

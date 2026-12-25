@@ -9,6 +9,14 @@ mealpy.bio\_based.AAA module
    :show-inheritance:
    :undoc-members:
 
+AOO module
+----------
+
+.. automodule:: mealpy.bio_based.AOO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.bio\_based.APO module
 ----------------------------
 
@@ -90,7 +98,7 @@ mealpy.bio\_based.SBOA module
    :undoc-members:
 
 mealpy.bio\_based.StarfishOA module
------------------------------
+-----------------------------------
 
 .. automodule:: mealpy.bio_based.StarfishOA
    :members:

@@ -120,7 +120,7 @@ class OriginalMDE(Optimizer):
         return solution
 
     def get_scale__(self) -> float:
-        """Eq. 12: scale = |kappa - a^b| * c^d, with 0^0 = 1"""
+        """Equation 12 uses ``scale = |kappa - a^b| * c^d`` with ``0^0 = 1``."""
         kappa = self.generator.random()
         a, b = self.generator.integers(0, 2), self.generator.integers(0, 11)
         c, d = self.generator.standard_normal(), self.generator.integers(0, 6)
@@ -252,7 +252,7 @@ class DevMDE(OriginalMDE):
     OPT_INFO = OptInfo(name="Multi-population based Differential Evolution (Dev)", year=2023, difficulty="easy", kind="developed")
 
     def get_scale__(self) -> float:
-        """scale = |a - u^b| * z^d"""
+        """Compute ``scale = |a - u^b| * z^d``."""
         return abs(self.generator.integers(0, 2) - self.generator.random() ** self.generator.integers(1, 11)) * \
             self.generator.standard_normal() ** self.generator.integers(1, 6)
 

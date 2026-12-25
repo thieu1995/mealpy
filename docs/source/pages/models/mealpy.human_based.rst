@@ -49,10 +49,26 @@ mealpy.human\_based.CHIO module
    :show-inheritance:
    :undoc-members:
 
+CHOA module
+-----------
+
+.. automodule:: mealpy.human_based.CHOA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.human\_based.DOA module
 ------------------------------
 
 .. automodule:: mealpy.human_based.DOA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+DRA module
+----------
+
+.. automodule:: mealpy.human_based.DRA
    :members:
    :show-inheritance:
    :undoc-members:

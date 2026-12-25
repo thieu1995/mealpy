@@ -65,6 +65,14 @@ mealpy.physics\_based.EVO module
    :show-inheritance:
    :undoc-members:
 
+FDA module
+----------
+
+.. automodule:: mealpy.physics_based.FDA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.physics\_based.FLA module
 --------------------------------
 
@@ -157,6 +165,14 @@ mealpy.physics\_based.SOO module
 --------------------------------
 
 .. automodule:: mealpy.physics_based.SOO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+SRA module
+----------
+
+.. automodule:: mealpy.physics_based.SRA
    :members:
    :show-inheritance:
    :undoc-members:

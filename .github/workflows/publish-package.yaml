@@ -100,12 +100,18 @@ jobs:
         if: matrix.python-version == '3.11'
         run: |
           python -m sphinx \
+            -W \
             -E \
             -a \
             --keep-going \
             -b html \
             docs/source \
             docs/_build/html
+
+      - name: Verify optimizer coverage in the published API
+        if: matrix.python-version == '3.11'
+        run: |
+          python scripts/generate_optimizer_table.py --strict --check --check-api docs/_build/html/objects.inv
 
       # ============================================================
       # Distribution package

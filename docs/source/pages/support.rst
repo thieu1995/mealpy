@@ -60,6 +60,8 @@ This project is part of a larger ecosystem of open-source tools for meta-heurist
 * `Permetrics (Performance Metrics for AI, ML) <https://github.com/permetrics>`_
 * `AIIR Team Hub <https://github.com/aiir-team>`_
 
+.. _optimizer-classification:
+
 ====================
 Classification Table
 ====================
@@ -72,6 +74,8 @@ you can refer to `this research article <https://doi.org/10.1016/j.procs.2020.09
 * **Physics-based**: Derived from fundamental physical laws and universal phenomena (e.g., gravitation, thermal dynamics, multiverse models).
 * **Human-based**: Simulated from human cognitive activities, societal structures, and behavioral dynamics.
 * **Biology-based**: Rooted in biological systems, physiological behaviors, or cellular mechanics.
+* **Chemistry-based**: Inspired by chemical structures and interactions, such as coordination between metal cores and ligands.
+* **Game-based**: Inspired by the rules and strategies of games.
 * **System-based**: Emulating ecological stability, immune defense responses, or complex network interactions.
 * **Math-based**: Formulated directly from analytical functions or mathematical operations.
 * **Music-based**: Inspired by melodic harmonies, composition rules, or instrument tuning dynamics.
