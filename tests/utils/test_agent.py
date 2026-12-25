@@ -132,3 +132,34 @@ def test_in_place_mutation_keeps_fitness_paired_with_solution():
             g_best = model.solve(problem, seed=seed)
             for agent in [g_best, *model.pop]:
                 assert abs(agent.target.fitness - np.sum(agent.solution ** 2)) < 1e-9
+
+
+def test_agent_equality_requires_same_shape():
+    # np.allclose broadcasts, so a 2-D solution used to compare equal to a
+    # 1-element one (and sync_if_duplicate would copy its target across).
+    agent = Agent(solution=np.array([1.0, 1.0]))
+    assert agent != Agent(solution=np.array([1.0]))
+    assert agent != Agent(solution=np.array([[1.0], [1.0]]))
+    assert agent == Agent(solution=np.array([1.0, 1.0]))
+    assert agent.sync_if_duplicate(Agent(solution=np.array([1.0]))) is False
+
+
+def test_agent_equality_and_hash_without_solution():
+    # Agent() defaults solution to None; comparing or hashing such agents
+    # used to raise TypeError from inside numpy.
+    assert Agent() == Agent()
+    assert Agent() != Agent(solution=np.array([1.0]))
+    assert hash(Agent()) == hash(Agent())
+    assert len({Agent(), Agent()}) == 1
+
+
+def test_agent_hash_matches_equality_for_same_shape():
+    agent = Agent(solution=np.array([1.0, 2.0]))
+    same = Agent(solution=np.array([1.0, 2.0]))
+    assert agent == same
+    assert hash(agent) == hash(same)
+    assert len({agent, same}) == 1
+    # A 2-D solution used to be unhashable (tuple of ndarrays).
+    grid = Agent(solution=np.array([[1.0], [2.0]]))
+    assert hash(grid) == hash(Agent(solution=np.array([[1.0], [2.0]])))
+    assert grid != agent

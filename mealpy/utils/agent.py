@@ -122,9 +122,20 @@ class Agent:
         """ Check if two agents are equal based on their solutions with a tolerance."""
         if not isinstance(other, Agent):
             return False
-        return np.allclose(self.solution, other.solution, atol=1e-6)
+        if self.solution is None or other.solution is None:
+            return self.solution is None and other.solution is None
+        # np.allclose broadcasts, so require the same shape first: a
+        # solution of [1.0, 1.0] is not the same point as [1.0].
+        solution = np.asarray(self.solution)
+        other_solution = np.asarray(other.solution)
+        if solution.shape != other_solution.shape:
+            return False
+        return np.allclose(solution, other_solution, atol=1e-6)
 
     def __hash__(self):
         """ Generate a hash based on the solution of the agent.
             This is useful for using agents in sets or as dictionary keys."""
-        return hash(tuple(np.round(self.solution, 6)))
+        if self.solution is None:
+            return hash(None)
+        solution = np.asarray(self.solution)
+        return hash((solution.shape, tuple(np.round(solution, 6).ravel())))
