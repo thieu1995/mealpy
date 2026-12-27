@@ -97,7 +97,7 @@ class ImprovedBSO(Optimizer):
             idx = self.generator.integers(0, self.m_clusters)
             self.centers[idx] = self.generate_agent()
         pop_group = self.pop_group
-        for idx in range(0, self.pop_size):  # Generate new individuals
+        for idx in range(0, self.m_clusters * self.m_solution):  # Generate new individuals
             cluster_id = int(idx / self.m_solution)
             location_id = int(idx % self.m_solution)
 
@@ -209,7 +209,7 @@ class OriginalBSO(ImprovedBSO):
             idx = self.generator.integers(0, self.m_clusters)
             self.centers[idx] = self.generate_agent()
         pop_group = self.pop_group
-        for idx in range(0, self.pop_size):  # Generate new individuals
+        for idx in range(0, self.m_clusters * self.m_solution):  # Generate new individuals
             cluster_id = int(idx / self.m_solution)
             location_id = int(idx % self.m_solution)
             if self.generator.uniform() < self.p2:  # p_6b

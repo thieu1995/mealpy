@@ -85,12 +85,10 @@ class DevVCS(Optimizer):
         """
         ## Calculate the weighted mean of the λ best individuals by
         pop, _ = self.get_sorted_population(pop, self.problem.minmax)
-        pos_list = [agent.solution for agent in pop[:self.n_best]]
-        factor_down = self.n_best * np.log1p(self.n_best + 1) - np.log1p(np.prod(range(1, self.n_best + 1)))
-        weight = np.log1p(self.n_best + 1) / factor_down
-        weight = weight / self.n_best
-        x_mean = weight * np.sum(pos_list, axis=0)
-        return x_mean
+        pos_list = np.array([agent.solution for agent in pop[:self.n_best]])
+        # The better the individual, the higher its weight. The weights add up to 1.
+        weights = np.log(self.n_best + 1) - np.log(np.arange(1, self.n_best + 1))
+        return np.average(pos_list, axis=0, weights=weights)
 
     def evolve(self, epoch):
         """
@@ -205,7 +203,7 @@ class OriginalVCS(DevVCS):
         super().__init__(epoch, pop_size, lamda, sigma, **kwargs)
 
     def amend_solution(self, solution: np.ndarray) -> np.ndarray:
-        condition = np.clip(solution, self.problem.lb, self.problem.ub)
+        condition = np.logical_and(self.problem.lb <= solution, solution <= self.problem.ub)
         rand_pos = self.generator.uniform(self.problem.lb, self.problem.ub)
         return np.where(condition, solution, rand_pos)
 

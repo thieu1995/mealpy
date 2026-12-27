@@ -77,6 +77,8 @@ class OriginalEHO(Optimizer):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
         self.pop_group = self.generate_group_population(self.pop, self.n_clans, self.n_individuals)
+        # All clans have the same size, so agents that do not fill a clan are left out
+        self.pop = [agent for pack in self.pop_group for agent in pack]
 
     def evolve(self, epoch):
         """
@@ -87,7 +89,7 @@ class OriginalEHO(Optimizer):
         """
         # Clan updating operator
         pop_new = []
-        for idx in range(0, self.pop_size):
+        for idx in range(0, self.n_clans * self.n_individuals):
             clan_idx = int(idx / self.n_individuals)
             pos_clan_idx = int(idx % self.n_individuals)
             if pos_clan_idx == 0:  # The best in clan, because all clans are sorted based on fitness

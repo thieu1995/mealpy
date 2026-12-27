@@ -97,6 +97,19 @@ class OriginalICA(Optimizer):
         candidate[idx_list] = pos_new[idx_list]
         return candidate
 
+    def get_cost__(self, agent) -> float:
+        return agent.target.fitness if self.problem.minmax == "min" else -agent.target.fitness
+
+    @staticmethod
+    def get_power__(costs: np.ndarray) -> np.ndarray:
+        """
+        Get the share of every empire in the total power. The lower the cost, the higher the power.
+        """
+        costs = costs - min(np.min(costs), 0.0)  # The shares are only valid for costs >= 0
+        power = np.max(costs) + np.min(costs) - costs
+        total = np.sum(power)
+        return power / total if total > 0 else np.full(len(costs), 1.0 / len(costs))
+
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
@@ -109,15 +122,13 @@ class OriginalICA(Optimizer):
         self.pop_empires = [agent.copy() for agent in self.pop[:self.empire_count]]
         self.pop_colonies = [agent.copy() for agent in self.pop[self.empire_count:]]
 
-        cost_empires_list = np.array([agent.target.fitness for agent in self.pop_empires])
-        cost_empires_list_normalized = cost_empires_list - (np.max(cost_empires_list) + np.min(cost_empires_list))
-        prob_empires_list = np.abs(cost_empires_list_normalized / np.sum(cost_empires_list_normalized))
+        prob_empires_list = self.get_power__(np.array([self.get_cost__(agent) for agent in self.pop_empires]))
         # Randomly choose colonies to empires
         self.empires = {}
         idx_already_selected = []
         for i in range(0, self.empire_count - 1):
             self.empires[i] = []
-            n_colonies = int(round(prob_empires_list[i] * colony_count))
+            n_colonies = min(int(round(prob_empires_list[i] * colony_count)), colony_count - len(idx_already_selected))
             idx_list = self.generator.choice(list(set(range(0, colony_count)) - set(idx_already_selected)), n_colonies, replace=False).tolist()
             idx_already_selected += idx_list
             for idx in idx_list:
@@ -168,25 +179,29 @@ class OriginalICA(Optimizer):
             for idx_colony, colony in enumerate(colonies):
                 if self.compare_target(colony.target, self.pop_empires[idx].target, self.problem.minmax):
                     self.empires[idx][idx_colony], self.pop_empires[idx] = self.pop_empires[idx].copy(), colony.copy()
-        # Update Total Objective Values of Empires
-        cost_empires_list = []
-        for idx, colonies in self.empires.items():
-            fit_list = np.array([agent.target.fitness for agent in colonies])
-            fit_empire = self.pop_empires[idx].target.fitness + self.zeta * np.mean(fit_list)
-            cost_empires_list.append(fit_empire)
-        cost_empires_list = np.array(cost_empires_list)
-        # Find possession probability of each empire based on its total power
-        cost_empires_list_normalized = cost_empires_list - (np.max(cost_empires_list) + np.min(cost_empires_list))
-        prob_empires_list = np.abs(cost_empires_list_normalized / np.sum(cost_empires_list_normalized))  # Vector P
-        uniform_list = self.generator.uniform(0, 1, len(prob_empires_list))  # Vector R
-        vector_D = prob_empires_list - uniform_list
-        idx_empire = np.argmax(vector_D)
-        # Find the weakest empire and weakest colony inside it
-        idx_weakest_empire = np.argmax(cost_empires_list)
-        if len(self.empires[idx_weakest_empire]) > 0:
-            colonies_sorted, _ = self.get_sorted_population(self.empires[idx_weakest_empire], self.problem.minmax)
-            self.empires[idx_empire].append(colonies_sorted.pop(-1))
-        else:
-            self.empires[idx_empire].append(self.pop_empires.pop(idx_weakest_empire))
+        if len(self.pop_empires) > 1:
+            self.compete_empires__()
+        self.pop = self.pop_empires + [colony for colonies in self.empires.values() for colony in colonies]
 
-        self.pop = self.pop_empires + self.pop_colonies
+    def compete_empires__(self):
+        """
+        The weakest empire loses its weakest colony to another empire. Without colonies it collapses.
+        """
+        # Total cost of every empire
+        costs = np.array([self.get_cost__(agent) for agent in self.pop_empires])
+        for idx, colonies in self.empires.items():
+            if colonies:
+                costs[idx] += self.zeta * np.mean([self.get_cost__(colony) for colony in colonies])
+        idx_weakest = np.argmax(costs)
+        # Find possession probability of each empire based on its total power
+        vector_D = self.get_power__(costs) - self.generator.uniform(0, 1, len(costs))
+        vector_D[idx_weakest] = -np.inf
+        idx_winner = np.argmax(vector_D)
+        colonies_sorted, _ = self.get_sorted_population(self.empires[idx_weakest], self.problem.minmax)
+        if colonies_sorted:
+            self.empires[idx_winner].append(colonies_sorted.pop(-1))
+        self.empires[idx_weakest] = colonies_sorted
+        if not colonies_sorted:
+            self.empires[idx_winner].append(self.pop_empires.pop(idx_weakest))
+            del self.empires[idx_weakest]
+            self.empires = dict(enumerate(self.empires.values()))

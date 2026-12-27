@@ -87,13 +87,9 @@ class DevSMO(Optimizer):
 
     def split_fill_by_group(self, pop, n_groups):
         """
-        Chia theo kiểu lấp đầy từng group: group 0 trước, rồi group 1, ...
-        k: số group.
+        Split the population into groups of neighboring agents. The group sizes differ by at most 1.
         """
-        n = len(pop)
-        gsize = -(-n // n_groups)  # ceil(n/k)
-        # Cắt lát theo chỉ số group i
-        return [pop[i * gsize:(i + 1) * gsize] for i in range(n_groups) if i * gsize < n]
+        return [[pop[idx] for idx in part] for part in np.array_split(np.arange(len(pop)), n_groups)]
 
     def merge_groups(self, groups):
         return [x for g in groups for x in g]
@@ -102,7 +98,6 @@ class DevSMO(Optimizer):
         # Set default parameters as per paper
         max_possible_groups = self.pop_size // 3
         self.num_groups = min(self.max_groups, max_possible_groups)
-        self.group_size = -(-self.pop_size // self.num_groups)
         self.LLL = self.epoch // 10        # local_leader_limit
         self.GLL = self.epoch // 20      # global_leader_limit
 
@@ -145,19 +140,21 @@ class DevSMO(Optimizer):
         max_fitness = np.max(fitness)
         prob = 0.9 * (fitness / max_fitness) + 0.1
 
+        start = 0  # Index of the first monkey of the group in the whole population
         for group_idx, group in enumerate(self.groups):
+            group_size = len(group)
             attempts = 0
-            while attempts < self.group_size:
+            while attempts < group_size:
                 for idx, agent in enumerate(group):
-                    if attempts >= self.group_size:
+                    if attempts >= group_size:
                         break
-                    prob_idx = idx + group_idx * self.group_size
+                    prob_idx = start + idx
                     if self.generator.uniform(0, 1) < prob[prob_idx]:
                         attempts += 1
                         # Randomly select dimension to update
                         k = self.generator.integers(0, self.problem.n_dims)
                         # Select random monkey
-                        jdx = self.generator.choice(list(set(range(self.group_size)) - {idx}))
+                        jdx = self.generator.choice(list(set(range(group_size)) - {idx}))
                         pos_new = agent.solution.copy()
                         # Update using equation (4)
                         pos_new[k] = pos_new[k] + self.generator.uniform(0, 1) * (self.g_best.solution[k] - pos_new[k]) +\
@@ -168,6 +165,7 @@ class DevSMO(Optimizer):
                         # Greedy selection
                         if self.compare_target(agent.target, self.g_best.target, self.problem.minmax):
                             self.groups[group_idx][idx] = agent
+            start += group_size
 
     def local_leader_decision_phase(self):
         """Local Leader Decision Phase - handle stagnated local leaders"""

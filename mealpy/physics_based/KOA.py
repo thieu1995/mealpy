@@ -105,10 +105,11 @@ class OriginalKOA(Optimizer):
         # Mass of Sun and planets (Eq. 8, Eq. 9)
         fit_deltas = fits - worst_fitness
         sum_fit = np.sum(fit_deltas)
-        if np.isclose(sum_fit, 0.0):
-            sum_fit = self.EPSILON
-        MS = self.generator.random(self.pop_size) * (sun_score - worst_fitness) / sum_fit
-        m = fit_deltas / sum_fit
+        if sum_fit == 0:  # All planets have the same fitness
+            MS = m = np.zeros(self.pop_size)
+        else:
+            MS = self.generator.random(self.pop_size) * (sun_score - worst_fitness) / sum_fit
+            m = fit_deltas / sum_fit
 
         # Normalization (Eq. 24)
         r_range = np.ptp(R)
