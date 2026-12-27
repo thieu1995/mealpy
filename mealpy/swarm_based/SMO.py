@@ -138,7 +138,7 @@ class DevSMO(Optimizer):
     def global_leader_phase(self):
         """Global Leader Phase - selected monkeys update based on global leader"""
         # Calculate selection probabilities
-        list_fits = np.array([agent.target.fitness for group in self.groups for agent in group])
+        list_fits = np.array([self.get_cost(agent.target) for group in self.groups for agent in group])
         # Calculate fitness using formula from paper
         fitness = np.where(list_fits >= 0, 1 / (1 + list_fits), 1 + np.abs(list_fits))
 

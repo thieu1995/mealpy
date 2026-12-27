@@ -99,7 +99,7 @@ class OriginalCHIO(Optimizer):
                     pos_new[j] = self.pop[i].solution[j] + self.generator.uniform() * (self.pop[i].solution[j] - self.pop[idx_selected].solution[j])
                 elif (2.0 / 3) * self.brr <= rand < self.brr:
                     idx_candidates = np.where(self.immunity_type_list == 2)  # Immunity list
-                    fit_list = np.array([self.pop[item].target.fitness for item in idx_candidates[0]])
+                    fit_list = np.array([self.get_cost(self.pop[item].target) for item in idx_candidates[0]])
                     idx_selected = idx_candidates[0][np.argmin(fit_list)]  # Found the index of best fitness
                     pos_new[j] = self.pop[i].solution[j] + self.generator.uniform() * (self.pop[i].solution[j] - self.pop[idx_selected].solution[j])
             if self.finished:
@@ -214,7 +214,7 @@ class DevCHIO(OriginalCHIO):
                     pos_new[j] = self.pop[i].solution[j] + self.generator.uniform() * (self.pop[i].solution[j] - self.pop[idx_selected].solution[j])
                 elif (2.0 / 3) * self.brr <= rand < self.brr:
                     idx_candidates = np.where(self.immunity_type_list == 2)  # Immunity list
-                    fit_list = np.array([self.pop[item].target.fitness for item in idx_candidates[0]])
+                    fit_list = np.array([self.get_cost(self.pop[item].target) for item in idx_candidates[0]])
                     idx_selected = idx_candidates[0][np.argmin(fit_list)]  # Found the index of best fitness
                     pos_new[j] = self.pop[i].solution[j] + self.generator.uniform() * (self.pop[i].solution[j] - self.pop[idx_selected].solution[j])
             if self.finished:

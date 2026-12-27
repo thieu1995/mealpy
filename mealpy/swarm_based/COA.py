@@ -129,14 +129,11 @@ class OriginalCOA(Optimizer):
 
             # Verify if the pup will survive
             packs, _ = self.get_sorted_population(self.pop_group[p], self.problem.minmax)
-            # Find index of element has fitness larger than new child. If existed an element like that, new child is good
-            if self.compare_target(agent.target, packs[-1].target, self.problem.minmax):
-                if self.problem.minmax == "min":
-                    packs = sorted(packs, key=lambda agent: agent.age)
-                else:
-                    packs = sorted(packs, key=lambda agent: agent.age, reverse=True)
-                # Replace worst element by new child, New born child with age = 0
-                packs[-1] = agent
+            # The coyotes that are worse than the pup, the worst one first
+            worse = [i for i in reversed(range(self.n_coyotes)) if self.compare_target(agent.target, packs[i].target, self.problem.minmax)]
+            if worse:
+                # The pup replaces the oldest of them
+                packs[max(worse, key=lambda i: packs[i].age)] = agent
                 self.pop_group[p] = [agent.copy() for agent in packs]
 
         # A coyote can leave a pack and enter in another pack (Eq. 4)

@@ -118,7 +118,7 @@ class OriginalCFOA(Optimizer):
             epoch (int): The current iteration.
         """
         positions = np.array([agent.solution for agent in self.pop])
-        fitness = np.array([agent.target.fitness for agent in self.pop])
+        fitness = np.array([self.get_cost(agent.target) for agent in self.pop])
 
         # The initial population already consumes pop_size evaluations.
         # With epoch iterations, total evaluations are approximately: pop_size * (epoch + 1).

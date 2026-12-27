@@ -467,19 +467,31 @@ class Optimizer:
             self.nfe_counter += 1
         return self.problem.get_target(solution)
 
+    def get_cost(self, target: Target) -> float:
+        """
+        Get the fitness as a value to minimize. Use it in equations that expect a minimization problem.
+
+        Args:
+            target: The target of an agent
+
+        Returns:
+            The fitness for a minimization problem, the negative fitness for a maximization problem
+        """
+        return target.fitness if self.problem.minmax == "min" else -target.fitness
+
     @staticmethod
     def compare_target(target_x: Target, target_y: Target, minmax: str = "min") -> bool:
         if minmax == "min":
             return True if target_x.fitness < target_y.fitness else False
         else:
-            return False if target_x.fitness < target_y.fitness else True
+            return True if target_x.fitness > target_y.fitness else False
 
     @staticmethod
     def compare_fitness(fitness_x: Union[float, int], fitness_y: Union[float, int], minmax: str = "min") -> bool:
         if minmax == "min":
             return True if fitness_x < fitness_y else False
         else:
-            return False if fitness_x < fitness_y else True
+            return True if fitness_x > fitness_y else False
 
     @staticmethod
     def duplicate_pop(pop: List[Agent]) -> List[Agent]:
@@ -498,10 +510,9 @@ class Optimizer:
             Sorted population (1st agent is the best, last agent is the worst)
             Sorted index
         """
-        list_fits = [agent.target.fitness for agent in pop]
-        indices = np.argsort(list_fits).tolist()
-        if minmax == "max":
-            indices = indices[::-1]
+        list_fits = np.array([agent.target.fitness for agent in pop])
+        # NaN values are sorted to the end, so they are the worst for both types of problem
+        indices = np.argsort(list_fits if minmax == "min" else -list_fits).tolist()
         pop_new = [pop[idx] for idx in indices]
         return pop_new, indices
 
@@ -602,7 +613,7 @@ class Optimizer:
         if idx == 0:
             return agent_x.copy() if agent_x.target.fitness < agent_y.target.fitness else agent_y.copy()
         else:
-            return agent_y.copy() if agent_x.target.fitness < agent_y.target.fitness else agent_x.copy()
+            return agent_x.copy() if agent_x.target.fitness > agent_y.target.fitness else agent_y.copy()
 
     ### Survivor Selection
     @staticmethod

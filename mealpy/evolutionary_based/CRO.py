@@ -145,7 +145,7 @@ class OriginalCRO(Optimizer):
 
     def sort_occupied_reef__(self):
         def reef_fitness(idx):
-            return self.pop[idx].target.fitness
+            return self.get_cost(self.pop[idx].target)
         return sorted(self.occupied_idx_list, key=reef_fitness)
 
     def broadcast_spawning_brooding__(self):

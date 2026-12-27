@@ -609,12 +609,11 @@ class C_PSO(P_PSO):
         self.dyn_ub = self.problem.ub.copy()
 
     def get_weights__(self, fit, fit_avg, fit_min):
-        temp1 = self.w_min + (self.w_max - self.w_min) * (fit - fit_min) / (fit_avg - fit_min)
-        if self.problem.minmax == "min":
-            output = temp1 if fit <= fit_avg else self.w_max
-        else:
-            output = self.w_max if fit <= fit_avg else temp1
-        return output
+        if fit > fit_avg:
+            return self.w_max
+        if fit_avg == fit_min:  # All agents have the same fitness
+            return self.w_min
+        return self.w_min + (self.w_max - self.w_min) * (fit - fit_min) / (fit_avg - fit_min)
 
     def bounded_solution(self, solution: np.ndarray) -> np.ndarray:
         return np.clip(solution, self.dyn_lb, self.dyn_ub)
@@ -626,11 +625,11 @@ class C_PSO(P_PSO):
         Args:
             epoch (int): The current iteration
         """
-        list_fits = [agent.target.fitness for agent in self.pop]
+        list_fits = [self.get_cost(agent.target) for agent in self.pop]
         fit_avg = np.mean(list_fits)
         fit_min = np.min(list_fits)
         for idx in range(self.pop_size):
-            w = self.get_weights__(self.pop[idx].target.fitness, fit_avg, fit_min)
+            w = self.get_weights__(self.get_cost(self.pop[idx].target), fit_avg, fit_min)
             v_new = w * self.pop[idx].velocity + self.c1 * self.generator.random() * (self.pop[idx].local_solution - self.pop[idx].solution) + \
                     self.c2 * self.generator.random() * (self.g_best.solution - self.pop[idx].solution)
             v_new = np.clip(v_new, self.v_min, self.v_max)
@@ -651,7 +650,7 @@ class C_PSO(P_PSO):
         x_best = self.problem.lb + cx_best_1 * (self.problem.ub - self.problem.lb)  # Eq. 8
         x_best = self.correct_solution(x_best)
         target_best = self.get_target(x_best)
-        if self.compare_target(target_best, self.g_best.target):
+        if self.compare_target(target_best, self.g_best.target, self.problem.minmax):
             g_best.update(solution=x_best, target=target_best)
 
         r = self.generator.random()

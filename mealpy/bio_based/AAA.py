@@ -101,7 +101,7 @@ class OriginalAAA(Optimizer):
         return greatness
 
     @staticmethod
-    def calculate_energy(greatness, minmax="min"):
+    def calculate_energy(greatness):
         n = len(greatness)
         # 1. Find rank
         sorting = np.argsort(greatness)
@@ -117,14 +117,11 @@ class OriginalAAA(Optimizer):
         if range_val == 0:
             fgreat_surface = np.zeros_like(fgreat_surface)
         else:
-            if minmax == "min":
-                fgreat_surface = (fgreat_surface - min_val) / range_val
-            else:
-                fgreat_surface = (max_val - fgreat_surface) / range_val
+            fgreat_surface = (fgreat_surface - min_val) / range_val
         return fgreat_surface
 
     @staticmethod
-    def calculate_friction(alg_size_matrix, minmax="min"):
+    def calculate_friction(alg_size_matrix):
         # Calculate radius r for all elements at once
         # r = ((alg_size * 3) / (4 * np.pi)) ** (1/3)
         r = ((alg_size_matrix * 3) / (4 * np.pi)) ** (1 / 3)
@@ -136,11 +133,7 @@ class OriginalAAA(Optimizer):
         # Avoid division by zero if max_val == min_val
         if max_val == min_val:
             return np.zeros_like(fgreat_surface)
-        if minmax == "min":
-            normalized_surface = (fgreat_surface - min_val) / (max_val - min_val)
-        else:
-            normalized_surface = (max_val - fgreat_surface) / (max_val - min_val)
-        return normalized_surface
+        return (fgreat_surface - min_val) / (max_val - min_val)
 
     def evolve(self, epoch: int) -> None:
         """
@@ -149,8 +142,8 @@ class OriginalAAA(Optimizer):
         Args:
             epoch: The current iteration
         """
-        energy = self.calculate_energy(self.alg_size_matrix, self.problem.minmax)
-        alg_friction = self.calculate_friction(self.alg_size_matrix, self.problem.minmax)
+        energy = self.calculate_energy(self.alg_size_matrix)
+        alg_friction = self.calculate_friction(self.alg_size_matrix)
         # 1. Helical Movement Phase
         for idx in range(self.pop_size):
             pos_new = self.pop[idx].solution

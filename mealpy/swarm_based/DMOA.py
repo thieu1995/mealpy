@@ -87,11 +87,12 @@ class OriginalDMOA(Optimizer):
         """
         ## Abandonment Counter
         CF = (1. - epoch/self.epoch)**(2.*epoch/self.epoch)
-        fit_list = np.array([agent.target.fitness for agent in self.pop])
-        mean_cost = np.mean(fit_list)
-        fi = np.exp(-fit_list / mean_cost)
+        cost = np.array([self.get_cost(agent.target) for agent in self.pop])
+        # Low costs get high probabilities. The shift by the minimum prevents an overflow.
+        fi = np.exp(-(cost - np.min(cost)) / (np.abs(np.mean(cost)) + self.EPSILON))
+        prob = fi / np.sum(fi)
         for idx in range(0, self.pop_size):
-            alpha = self.get_index_roulette_wheel_selection(fi)
+            alpha = int(self.generator.choice(self.pop_size, p=prob))
             k = self.generator.choice(list(set(range(0, self.pop_size)) - {idx, alpha}))
             ## Define Vocalization Coeff.
             phi = (self.peep / 2) * self.generator.uniform(-1, 1, self.problem.n_dims)
@@ -111,7 +112,8 @@ class OriginalDMOA(Optimizer):
             new_pos = self.correct_solution(new_pos)
             agent = self.generate_agent(new_pos)
             ## Sleeping mould
-            SM[idx] = (agent.target.fitness - self.pop[idx].target.fitness)/np.max([agent.target.fitness, self.pop[idx].target.fitness])
+            cost_new, cost_old = self.get_cost(agent.target), self.get_cost(self.pop[idx].target)
+            SM[idx] = (cost_new - cost_old) / (np.max([cost_new, cost_old]) or self.EPSILON)
             if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = agent
             else:
@@ -124,7 +126,7 @@ class OriginalDMOA(Optimizer):
         ## Next Mongoose position
         new_tau = np.mean(SM)
         for idx in range(0, self.pop_size):
-            M = SM[idx] * self.pop[idx].solution / self.pop[idx].solution
+            M = SM[idx]
             phi = (self.peep / 2) * self.generator.uniform(-1, 1, self.problem.n_dims)
             if new_tau > self.tau:
                 new_pos = self.pop[idx].solution - CF * phi * self.generator.random() * (self.pop[idx].solution - M)
@@ -197,13 +199,14 @@ class DevDMOA(Optimizer):
         """
         ## Abandonment Counter
         CF = (1. - epoch / self.epoch) ** (2. * epoch / self.epoch)
-        fit_list = np.array([agent.target.fitness for agent in self.pop])
-        mean_cost = np.mean(fit_list)
-        fi = np.exp(-fit_list / mean_cost)
+        cost = np.array([self.get_cost(agent.target) for agent in self.pop])
+        # Low costs get high probabilities. The shift by the minimum prevents an overflow.
+        fi = np.exp(-(cost - np.min(cost)) / (np.abs(np.mean(cost)) + self.EPSILON))
+        prob = fi / np.sum(fi)
 
         ## Foraging led by Alpha female
         for idx in range(0, self.pop_size):
-            alpha = self.get_index_roulette_wheel_selection(fi)
+            alpha = int(self.generator.choice(self.pop_size, p=prob))
             k = self.generator.choice(list(set(range(0, self.pop_size)) - {idx, alpha}))
             ## Define Vocalization Coeff.
             phi = (self.peep / 2) * self.generator.uniform(-1, 1, self.problem.n_dims)
@@ -225,7 +228,8 @@ class DevDMOA(Optimizer):
             new_pos = self.correct_solution(new_pos)
             agent = self.generate_agent(new_pos)
             ## Sleeping mould
-            SM[idx] = (agent.target.fitness - self.pop[idx].target.fitness) / (np.max([agent.target.fitness, self.pop[idx].target.fitness]) + self.EPSILON)
+            cost_new, cost_old = self.get_cost(agent.target), self.get_cost(self.pop[idx].target)
+            SM[idx] = (cost_new - cost_old) / (np.max([cost_new, cost_old]) + self.EPSILON)
             if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = agent
             else:

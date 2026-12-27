@@ -102,10 +102,10 @@ class DevGCO(Optimizer):
         ## Light-zone process   (no needs parallelization)
         for idx in range(0, self.pop_size):
             self.dyn_list_cell_counter[idx] = 10
-            fit_list = np.array([agent.target.fitness for agent in self.pop])
+            fit_list = np.array([self.get_cost(agent.target) for agent in self.pop])
             fit_max = np.max(fit_list)
             fit_min = np.min(fit_list)
-            self.dyn_list_cell_counter[idx] += 10 * (self.pop[idx].target.fitness - fit_max) / (fit_min - fit_max + self.EPSILON)
+            self.dyn_list_cell_counter[idx] += 10 * (fit_list[idx] - fit_max) / (fit_min - fit_max + self.EPSILON)
 
 
 class OriginalGCO(DevGCO):

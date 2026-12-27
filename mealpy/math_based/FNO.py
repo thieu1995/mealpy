@@ -140,7 +140,7 @@ class OriginalFNO(Optimizer):
             Index of the nearest strictly worse solution for each agent.
         """
         positions = np.asarray([agent.solution for agent in self.pop])
-        fitness = np.asarray([agent.target.fitness for agent in self.pop])
+        fitness = np.asarray([self.get_cost(agent.target) for agent in self.pop])
 
         # Pairwise Euclidean distance matrix.
         differences = (positions[:, None, :] - positions[None, :, :])

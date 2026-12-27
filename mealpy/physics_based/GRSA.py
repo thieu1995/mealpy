@@ -110,7 +110,7 @@ class OriginalGRSA(Optimizer):
 
         # Current status
         x_p = np.array([agent.solution for agent in self.pop])
-        fitness_list = np.array([agent.target.fitness for agent in self.pop])
+        fitness_list = np.array([self.get_cost(agent.target) for agent in self.pop])
         sorted_indices = np.argsort(fitness_list)
 
         # Precompute geometry indices
@@ -170,7 +170,7 @@ class OriginalGRSA(Optimizer):
             self.pop = self.update_target_for_population(pop_new)
 
         for idx in range(self.pop_size):
-            if self.compare_fitness(self.pop[idx].target.fitness, self.geodesic_f[idx]):
+            if self.compare_fitness(self.pop[idx].target.fitness, self.geodesic_f[idx], self.problem.minmax):
                 self.geodesic_f[idx] = self.pop[idx].target.fitness
                 self.geodesic_x_p[idx] = self.pop[idx].solution.copy()
 

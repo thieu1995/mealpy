@@ -277,7 +277,7 @@ class WMQIMRFO(Optimizer):
                 idx2, idx3 = idx + 1, 0
             if idx == self.pop_size-1:
                 idx2, idx3 = 0, 1
-            f1, f2, f3 = self.pop[idx].target.fitness, self.pop[idx2].target.fitness, self.pop[idx3].target.fitness
+            f1, f2, f3 = [self.get_cost(self.pop[jdx].target) for jdx in (idx, idx2, idx3)]
             x1, x2, x3 = self.pop[idx].solution, self.pop[idx2].solution, self.pop[idx3].solution
             a = f1 / ((x1 - x2) * (x1 - x3) + self.EPSILON) + f2 / ((x2 - x1) * (x2 - x3) + self.EPSILON) + f3 / ((x3 - x1) * (x3 - x2) + self.EPSILON)
             gx = ((x3 ** 2 - x2 ** 2) * f1 + (x1 ** 2 - x3 ** 2) * f2 + (x2 ** 2 - x1 ** 2) * f3) / (2 * ((x3 - x2) * f1 + (x1 - x3) * f2 + (x2 - x1) * f3) + self.EPSILON)

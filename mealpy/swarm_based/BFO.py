@@ -130,7 +130,7 @@ class OriginalBFO(Optimizer):
 
     def evaluate__(self, idx, cells):
         cells[idx].interaction = self.attract_repel__(idx, cells)
-        cells[idx].cost = cells[idx].target.fitness + cells[idx].interaction
+        cells[idx].cost = self.get_cost(cells[idx].target) + cells[idx].interaction
         return cells
 
     def tumble_cell__(self, cell, step_size):

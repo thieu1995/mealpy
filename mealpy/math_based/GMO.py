@@ -108,7 +108,7 @@ class OriginalGMO(Optimizer):
         to Eqs. (2)-(5).
         """
         # Personal-best objective values.
-        fit_pbest = np.asarray([agent.local_target.fitness for agent in self.pop], dtype=float)
+        fit_pbest = np.asarray([self.get_cost(agent.local_target) for agent in self.pop], dtype=float)
 
         # Mean and standard deviation used by Eq. (2).
         fit_mean = np.mean(fit_pbest)
