@@ -117,16 +117,17 @@ class OriginalCSO(Optimizer):
 
     def seeking_mode__(self, cat):
         candidate_cats = []
-        clone_cats = self.generate_population(self.smp)
+        # The current position is one of the candidates if spc is True
         if self.spc:
             candidate_cats.append(cat.copy())
-            clone_cats = [cat.copy() for _ in range(self.smp - 1)]
+        clone_cats = [cat.copy() for _ in range(self.smp - len(candidate_cats))]
         for clone in clone_cats:
             idx = self.generator.choice(range(0, self.problem.n_dims), int(self.cdc * self.problem.n_dims), replace=False)
             pos_new1 = clone.solution * (1 + self.srd)
             pos_new2 = clone.solution * (1 - self.srd)
-            pos_new = np.where(self.generator.random(self.problem.n_dims) < 0.5, pos_new1, pos_new2)
-            pos_new[idx] = clone.solution[idx]
+            pos_changed = np.where(self.generator.random(self.problem.n_dims) < 0.5, pos_new1, pos_new2)
+            pos_new = clone.solution.copy()
+            pos_new[idx] = pos_changed[idx]
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)
             agent.update(velocity=clone.velocity, flag=clone.flag)
@@ -164,9 +165,9 @@ class OriginalCSO(Optimizer):
             agent = self.pop[idx].copy()
             # tracing mode
             if self.pop[idx].flag:
-                pos_new = self.pop[idx].solution + w * self.pop[idx].velocity + \
-                          self.generator.uniform() * self.c1 * (self.g_best.solution - self.pop[idx].solution)
-                pos_new = self.correct_solution(pos_new)
+                agent.velocity = w * self.pop[idx].velocity + \
+                                 self.generator.uniform() * self.c1 * (self.g_best.solution - self.pop[idx].solution)
+                pos_new = self.correct_solution(self.pop[idx].solution + agent.velocity)
             else:
                 pos_new = self.seeking_mode__(self.pop[idx])
             agent.solution = pos_new

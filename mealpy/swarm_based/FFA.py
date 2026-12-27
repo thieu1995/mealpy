@@ -108,8 +108,8 @@ class OriginalFFA(Optimizer):
                     rij = np.linalg.norm(agent.solution - self.pop[j].solution) / dmax
                     beta = self.beta_base * np.exp(-self.gamma * rij ** self.exponent)
                     # Mutation Vector
-                    mutation_vector = self.delta * self.generator.uniform(0, 1, self.problem.n_dims)
-                    temp = np.matmul((self.pop[j].solution - agent.solution), self.generator.uniform(0, 1, (self.problem.n_dims, self.problem.n_dims)))
+                    mutation_vector = self.delta * self.generator.uniform(-1, 1, self.problem.n_dims)
+                    temp = (self.pop[j].solution - agent.solution) * self.generator.uniform(0, 1, self.problem.n_dims)
                     pos_new = agent.solution + self.dyn_alpha * mutation_vector + beta * temp
                     pos_new = self.correct_solution(pos_new)
                     agent = self.generate_agent(pos_new)
@@ -118,10 +118,10 @@ class OriginalFFA(Optimizer):
                 pop_child += self.generate_population(self.pop_size - len(pop_child))
             local_best, _ = self.get_best_agent(pop_child, self.problem.minmax)
             # Compare to Previous Solution
-            if self.compare_target(local_best.target, agent.target, self.problem.minmax):
+            if self.compare_target(local_best.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = local_best
         self.pop.append(self.g_best)
-        self.dyn_alpha = self.alpha_damp * self.alpha
+        self.dyn_alpha = self.alpha_damp * self.dyn_alpha
 
 
 class MLFA_GD(Optimizer):
