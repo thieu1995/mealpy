@@ -12,6 +12,8 @@ python examples/run_simple_function.py
 | Goal | Start here |
 | --- | --- |
 | Find optimizer classes | [Optimizer lookup](run_optimizer_lookup.py) and [parameter presets](run_all_parameters.py) |
+| Optimize continuous variables | [Examples by algorithm](../docs/source/pages/general/continuous_optimizers.rst) |
+| Try the CEC 2020 optimizers | [Competition rankings and five examples](../docs/source/pages/general/cec2020.rst) and [F1 and RC17](run_cec2020.py) |
 | Define a custom optimizer | [Optimizer subclass](build_new_optimizer.py) |
 | Tune parameters or run multiple tasks | [Tuner](run_tuner.py) and [Multitask](run_multitask.py) |
 | Solve discrete optimization problems | [Traveling salesman](applications/discrete-problems/traveling_salesman_problem.py), [job shop](applications/discrete-problems/job_shop_scheduling.py), and [maintenance scheduling](applications/discrete-problems/maintenance_scheduling.py) |

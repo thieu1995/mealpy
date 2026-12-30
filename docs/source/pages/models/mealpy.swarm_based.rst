@@ -9,6 +9,14 @@ mealpy.swarm\_based.ABC module
    :show-inheritance:
    :undoc-members:
 
+mealpy.swarm\_based.ACO module
+------------------------------
+
+.. automodule:: mealpy.swarm_based.ACO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.ACOR module
 -------------------------------
 
@@ -377,6 +385,14 @@ GSO module
    :show-inheritance:
    :undoc-members:
 
+mealpy.swarm\_based.GPSO module
+-------------------------------
+
+.. automodule:: mealpy.swarm_based.GPSO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.GTO module
 ------------------------------
 
@@ -513,6 +529,14 @@ mealpy.swarm\_based.NWOA module
    :show-inheritance:
    :undoc-members:
 
+mealpy.swarm\_based.OFA module
+------------------------------
+
+.. automodule:: mealpy.swarm_based.OFA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 mealpy.swarm\_based.OOA module
 ------------------------------
 
@@ -573,6 +597,22 @@ mealpy.swarm\_based.RSA module
 ------------------------------
 
 .. automodule:: mealpy.swarm_based.RSA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.SACOSO module
+---------------------------------
+
+.. automodule:: mealpy.swarm_based.SACOSO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.SAMSO module
+--------------------------------
+
+.. automodule:: mealpy.swarm_based.SAMSO
    :members:
    :show-inheritance:
    :undoc-members:
@@ -741,6 +781,38 @@ mealpy.swarm\_based.ZOA module
 ------------------------------
 
 .. automodule:: mealpy.swarm_based.ZOA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.CCPSO2 module
+---------------------------------
+
+.. automodule:: mealpy.swarm_based.CCPSO2
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.CPSO module
+-------------------------------
+
+.. automodule:: mealpy.swarm_based.CPSO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.IPSO module
+-------------------------------
+
+.. automodule:: mealpy.swarm_based.IPSO
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.swarm\_based.SPSOL module
+--------------------------------
+
+.. automodule:: mealpy.swarm_based.SPSOL
    :members:
    :show-inheritance:
    :undoc-members:

@@ -9,7 +9,8 @@ from mealpy import (
     GBO, GCO, GJA, GOA, GRSA, GSKA, GWO, HC, HGS, HGSO, HHO, HS, ICA, IWO, JA, KOA, LCO, LSO, MA, MFO, MRFO,
     MSA, MVO, NMRA, NRO, OSA, PFA, PSO, PSS, QSA, SA, SARO, SBO, SBOA, SCA, SFO, SHADE, SHO, SLO, SMA, SRSR,
     SSA, SSDO, SSO, SSpiderA, SSpiderO, TLO, TS, TSeedA, TWO, VCS, WCA, WDO, WHO, WOA,
-    FloatVar, Optimizer,
+    Adam, BFGS, EfficientGO, FEP, FRCG, FROFI, GPSO, L2SMEA, NelderMead, OFA, RMSProp, SACCEAMII, SACOSO,
+    SADESammon, SAMSO, SD, SQP, AGSK, COLSHADE, EnMODE, EsCMAgES, J2020, FloatVar, Optimizer,
 )
 
 
@@ -41,6 +42,12 @@ OPTIMIZER_CASES = [
     ),
 
     # Evolutionary based
+    optimizer_case(EnMODE.OriginalEnMODE, epoch=5, pop_size=16),
+    optimizer_case(FEP.OriginalFEP, epoch=3, pop_size=12),
+    optimizer_case(FROFI.OriginalFROFI, epoch=3, pop_size=12),
+    optimizer_case(L2SMEA.OriginalL2SMEA, epoch=2, pop_size=12, n_lines=3, inner_epoch=3),
+    optimizer_case(SACCEAMII.OriginalSACCEAMII, epoch=2, group_size=2, inner_epoch=3),
+    optimizer_case(SADESammon.OriginalSADESammon, epoch=2, pop_size=12),
     optimizer_case(BWOA.OriginalBWOA, epoch=10, pop_size=50, pp=0.6, cr=0.44, pm=0.4),
     optimizer_case(
         CRO.OriginalCRO,
@@ -68,6 +75,12 @@ OPTIMIZER_CASES = [
     ),
     optimizer_case(SHADE.OriginalSHADE, epoch=20, pop_size=50, miu_f=0.5, miu_cr=0.5),
     optimizer_case(SHADE.L_SHADE, epoch=20, pop_size=50, miu_f=0.5, miu_cr=0.5),
+
+    # CEC 2020 podium entries
+    optimizer_case(AGSK.OriginalAGSK, epoch=5, pop_size=24),
+    optimizer_case(COLSHADE.OriginalCOLSHADE, epoch=5, pop_size=16),
+    optimizer_case(EsCMAgES.OriginalEsCMAgES, epoch=5, pop_size=12),
+    optimizer_case(J2020.OriginalJ2020, epoch=5, pop_size=24),
 
     # Human based
     optimizer_case(BRO.OriginalBRO, epoch=100, pop_size=50, threshold=1),
@@ -102,6 +115,14 @@ OPTIMIZER_CASES = [
     optimizer_case(TLO.ImprovedTLO, epoch=10, pop_size=50, n_teachers=5),
 
     # Math based
+    optimizer_case(Adam.OriginalAdam, epoch=5),
+    optimizer_case(BFGS.OriginalBFGS, epoch=5),
+    optimizer_case(EfficientGO.OriginalEfficientGO, epoch=2, pop_size=12, inner_evals=50),
+    optimizer_case(FRCG.OriginalFRCG, epoch=5),
+    optimizer_case(NelderMead.OriginalNelderMead, epoch=5),
+    optimizer_case(RMSProp.OriginalRMSProp, epoch=5),
+    optimizer_case(SD.OriginalSD, epoch=5),
+    optimizer_case(SQP.OriginalSQP, epoch=5),
     optimizer_case(AOA.OriginalAOA, epoch=100, pop_size=50, alpha=5, miu=0.5, moa_min=0.2, moa_max=0.9),
     optimizer_case(CEM.OriginalCEM, epoch=100, pop_size=50, n_best=25, alpha=0.7),
     optimizer_case(CGO.OriginalCGO, epoch=100, pop_size=50),
@@ -143,6 +164,10 @@ OPTIMIZER_CASES = [
     optimizer_case(WDO.OriginalWDO, epoch=100, pop_size=50, RT=3, g_c=0.2, alp=0.4, c_e=0.4, max_v=0.3),
 
     # Swarm based
+    optimizer_case(GPSO.OriginalGPSO, epoch=3, pop_size=12),
+    optimizer_case(OFA.OriginalOFA, epoch=3, pop_size=12),
+    optimizer_case(SACOSO.OriginalSACOSO, epoch=3, pop_size=12, n_fes=4),
+    optimizer_case(SAMSO.OriginalSAMSO, epoch=3, pop_size=12),
     optimizer_case(ABC.OriginalABC, epoch=10, pop_size=50, n_limits=50),
     optimizer_case(ACOR.OriginalACOR, epoch=10, pop_size=50, sample_count=25, intent_factor=0.5, zeta=1.0),
     optimizer_case(ALO.OriginalALO, epoch=10, pop_size=50),

@@ -12,6 +12,47 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 
 
 
+# Version 3.2.0 (in development)
+
+## New optimizers
+
+MEALPY adds 94 optimizer classes, bringing the total to 400. The
+[release table](README.md#new-in-320-development) links each class to an example and a research reference.
+
++ **Evolutionary (56)**
+  + Differential evolution and evolutionary programming — `CoDE`, `TDE`, `EnMODE`, `FROFI`, `FEP`, `LEP`.
+  + Genetic algorithms and multitasking — `ASGA`, `BSPGA`, `G3PCX`, `GENITOR`, `GL25`, `MFEA`, `MFEAII`.
+  + Distribution estimation — `UMDA`, `EMNA`, `AEMNA`, `REMNA`, `RPEDA`.
+  + Evolution strategies — `RES`, `SAES`, `SSAES`, `DSAES`, `CSAES`, `SAMAES`, `MAES`, `FMAES`,
+    `SEPCMAES`, `CCMAES2009`, `CCMAES2016`, `OPOC2006`, `OPOC2009`, `OPOA2010`, `OPOA2015`.
+  + Large-scale strategies — `R1ES`, `RMES`, `FCMAES`, `MMES`, `LMCMAES`, `LMCMA`, `LMMAES`, `DDCMA`.
+  + Gaussian search gradients and natural evolution strategies — `SGES`, `ONES`, `ENES`, `SNES`, `XNES`, `R1NES`, `VDCMA`, `VKDCMA`.
+  + Cooperative coevolution — `COEA`, `COSYNE`, `COCMA`, `HCC`.
+  + Surrogate-assisted search — `L2SMEA`, `SACCEAMII`, `SADESammon`.
++ **Mathematics (22)**
+  + Direct search — `CoordinateSearch`, `HookeJeeves`, `GeneralizedPS`, `Powell`, `NelderMead`.
+  + Random search and smoothing — `PRS`, `RHC`, `ARHC`, `SRS`, `GaussianSmoothing`, `BernoulliSmoothing`.
+  + Distribution, surrogate and tree search — `DSCEM`, `DCEM`, `MRAS`, `EfficientGO`, `LaMCTS`.
+  + Gradient-based methods — `Adam`, `RMSProp`, `SD`, `FRCG`, `BFGS`, `SQP`.
++ **Physics (3)** — `CoranaSA`, `ESA` and `NSA` implement three simulated annealing schedules.
++ **SOTA (4)** — `AGSK` and `J2020` for bound-constrained search, plus `COLSHADE` and `EsCMAgES` for real-world constrained optimization.
++ **Swarm (9)** — `ACO`, `GPSO`, `OFA`, `SACOSO`, `SAMSO`, `SPSOL`, `IPSO`, `CPSO`, `CCPSO2`.
+
+## Interfaces
+
++ All five new CEC 2020 optimizers support partial generations under a `max_fe` budget.
+  COLSHADE, EnMODE and EsCMAgES accept signed equalities via `equality_constraints(x)` alongside
+  `constraints(x)` for inequalities. They keep the objective and the final violation separate.
++ The new MFEA optimizers accept a list of problems and return a list of best agents in task order.
+  The existing `Multitask` experiment runner is unchanged.
++ FROFI and SQP accept `constraints(x)` with feasible residuals at or below zero. The returned agent exposes
+  `residuals` and `violation` separately from the original objective.
++ Numerical methods and GPSO support `gradient(x)` and count finite-difference objective calls when omitted.
+  SQP also supports `jacobian(x)` for its constraints.
++ The six surrogate-assisted optimizers keep true evaluations in `archive` and honor `max_fe` during infill.
+  No new runtime dependencies are required.
+
+
 # Version 3.1.0
 
 MEALPY 3.1.0 expands the optimizer catalog and improves evaluation accuracy, reproducibility, and discrete optimization.

@@ -77,6 +77,9 @@ Features
 
    pages/general/introduction.rst
    pages/general/simple_guide.rst
+   pages/general/optimizers_320.rst
+   pages/general/cec2020.rst
+   pages/general/continuous_optimizers.rst
    pages/general/advance_guide.rst
    pages/general/video_tutorials.rst
 
