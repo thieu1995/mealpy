@@ -151,9 +151,7 @@ class OriginalMA(Optimizer):
         return best
 
     def create_child__(self, idx, pop_copy):
-        ancient = pop_copy[idx + 1] if idx % 2 == 0 else pop_copy[idx - 1]
-        if idx == self.pop_size - 1:
-            ancient = pop_copy[0]
+        ancient = pop_copy[(idx + 1) % len(pop_copy)] if idx % 2 == 0 else pop_copy[idx - 1]
         bitstring_new = self.crossover__(pop_copy[idx].bitstring, ancient.bitstring)
         bitstring_new = self.point_mutation__(bitstring_new)
         pos_new = self.decode__(bitstring_new)
@@ -176,9 +174,7 @@ class OriginalMA(Optimizer):
             children.append(self.pop[idx_offspring].copy())
         pop = []
         for idx in range(0, self.pop_size):
-            ancient = children[idx + 1] if idx % 2 == 0 else children[idx - 1]
-            if idx == self.pop_size - 1:
-                ancient = children[0]
+            ancient = children[(idx + 1) % len(children)] if idx % 2 == 0 else children[idx - 1]
             bitstring_new = self.crossover__(children[idx].bitstring, ancient.bitstring)
             bitstring_new = self.point_mutation__(bitstring_new)
             pos_new = self.decode__(bitstring_new)

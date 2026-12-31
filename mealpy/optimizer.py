@@ -717,20 +717,23 @@ class Optimizer:
             int: Index of selected solution
         """
         if isinstance(list_fitness, (list, tuple, np.ndarray)):
-            list_fitness = np.array(list_fitness).ravel()
+            list_fitness = np.asarray(list_fitness, dtype=float).ravel()
         valid = ~np.isnan(list_fitness)
         if not valid.all():
             if not valid.any():
                 return int(self.generator.integers(len(list_fitness)))
             selected = self.get_index_roulette_wheel_selection(list_fitness[valid])
             return int(np.flatnonzero(valid)[selected])
-        if np.ptp(list_fitness) == 0:
-            return int(self.generator.integers(0, len(list_fitness)))
-        if np.any(list_fitness < 0):
-            list_fitness = list_fitness - np.min(list_fitness)
-        final_fitness = list_fitness
-        if self.problem.minmax == "min":
-            final_fitness = np.max(list_fitness) - list_fitness
+        costs = list_fitness if self.problem.minmax == "min" else -list_fitness
+        if np.any(np.isneginf(costs)):
+            return int(self.generator.choice(np.flatnonzero(np.isneginf(costs))))
+        finite = np.isfinite(costs)
+        if not finite.any():
+            return int(self.generator.integers(len(costs)))
+        final_fitness = np.zeros(len(costs))
+        final_fitness[finite] = costs[finite].max() - costs[finite]
+        if not final_fitness.any():
+            return int(self.generator.choice(np.flatnonzero(finite)))
         prob = final_fitness / np.sum(final_fitness)
         return int(self.generator.choice(range(0, len(list_fitness)), p=prob))
 

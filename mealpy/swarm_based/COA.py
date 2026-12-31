@@ -73,7 +73,7 @@ class OriginalCOA(Optimizer):
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
-        self.pop_group = self.generate_group_population(self.pop, self.n_packs, self.n_coyotes)
+        self.pop_group = self.generate_group_population(self.pop, self.n_packs)
         self.ps = 1. / self.problem.n_dims
         self.p_leave = 0.005 * (self.n_coyotes ** 2)  # Probability of leaving a pack
 
@@ -100,8 +100,9 @@ class OriginalCOA(Optimizer):
 
             #  Update coyotes' social condition
             pop_new = []
-            for i in range(self.n_coyotes):
-                rc1, rc2 = self.generator.choice(list(set(range(0, self.n_coyotes)) - {i}), 2, replace=False)
+            pack_size = len(self.pop_group[p])
+            for i in range(pack_size):
+                rc1, rc2 = self.sample_indexes_exclude_one(self.generator, pack_size, i, 2, replace=pack_size == 2)
                 # Try to update the social condition according to the alpha and the pack tendency(Eq. 12)
                 pos_new = self.pop_group[p][i].solution + self.generator.random() * (self.pop_group[p][0].solution - self.pop_group[p][rc1].solution) + \
                           self.generator.random() * (tendency - self.pop_group[p][rc2].solution)
@@ -118,7 +119,7 @@ class OriginalCOA(Optimizer):
             self.pop_group[p] = self.greedy_selection_population(self.pop_group[p], pop_new, self.problem.minmax)
 
             # Birth of a new coyote from random parents (Eq. 7 and Alg. 1)
-            id_dad, id_mom = self.generator.choice(list(range(0, self.n_coyotes)), 2, replace=False)
+            id_dad, id_mom = self.generator.choice(pack_size, 2, replace=False)
             prob1 = (1. - self.ps) / 2.
             # Generate the pup considering intrinsic and extrinsic influence
             pup = np.where(self.generator.random(self.problem.n_dims) < prob1, self.pop_group[p][id_dad].solution, self.pop_group[p][id_mom].solution)
@@ -130,7 +131,7 @@ class OriginalCOA(Optimizer):
             # Verify if the pup will survive
             packs, _ = self.get_sorted_population(self.pop_group[p], self.problem.minmax)
             # The coyotes that are worse than the pup, the worst one first
-            worse = [i for i in reversed(range(self.n_coyotes)) if self.compare_target(agent.target, packs[i].target, self.problem.minmax)]
+            worse = [i for i in reversed(range(pack_size)) if self.compare_target(agent.target, packs[i].target, self.problem.minmax)]
             if worse:
                 # The pup replaces the oldest of them
                 packs[max(worse, key=lambda i: packs[i].age)] = agent
@@ -140,11 +141,12 @@ class OriginalCOA(Optimizer):
         if self.n_packs > 1:
             if self.generator.random() < self.p_leave:
                 id_pack1, id_pack2 = self.generator.choice(list(range(0, self.n_packs)), 2, replace=False)
-                id1, id2 = self.generator.choice(list(range(0, self.n_coyotes)), 2, replace=False)
+                id1 = self.generator.integers(len(self.pop_group[id_pack1]))
+                id2 = self.generator.integers(len(self.pop_group[id_pack2]))
                 self.pop_group[id_pack1][id1], self.pop_group[id_pack2][id2] = self.pop_group[id_pack2][id2], self.pop_group[id_pack1][id1]
 
         # Update coyotes ages
         for id_pack in range(0, self.n_packs):
-            for id_coy in range(0, self.n_coyotes):
-                self.pop_group[id_pack][id_coy].age += 1
+            for coyote in self.pop_group[id_pack]:
+                coyote.age += 1
         self.pop = [agent for pack in self.pop_group for agent in pack]

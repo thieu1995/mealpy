@@ -6,11 +6,13 @@ import pytest
 from mealpy import (
     AAA, ASO, BA, BFO, CCO, CFOA, CLCO, COA, CRO, DE, DMOA, DO, EEFO, ESO, ESOA, FBIO, FDA, FFA, FNO, GA, GMO, GRSA,
     HGSO, IMODE, KLA, MRFO, MVO, NGO, NRO, ORCA, PO, POA, PSO, QIO, QSA, SARO, SBO, SMO, SRSR, SSA, TOA, TWO, WHO,
-    ArchOA, ChameleonSA, FloatVar, WaOA,
+    ALO, ArchOA, BSA, ChameleonSA, FDO, FloatVar, GTO, GWO, HCO, INFO, RIME, WaOA,
 )
 
 
 MIRRORED = [
+    ALO.OriginalALO, ALO.DevALO, BSA.OriginalBSA, FDO.OriginalFDO, GTO.OriginalGTO, GTO.Matlab101GTO,
+    GTO.Matlab102GTO, GWO.CG_GWO, HCO.OriginalHCO, HGSO.OriginalHGSO, INFO.OriginalINFO, RIME.OriginalRIME,
     AAA.OriginalAAA, ASO.OriginalASO, ArchOA.OriginalArchOA, BA.DevBA, BFO.OriginalBFO, CCO.OriginalCCO,
     CFOA.OriginalCFOA, CLCO.OriginalCLCO, COA.OriginalCOA, CRO.OriginalCRO, ChameleonSA.IChameleonSA,
     ChameleonSA.OriginalChameleonSA, DMOA.DevDMOA, DMOA.OriginalDMOA, DO.OriginalDO, EEFO.OriginalEEFO,
@@ -92,3 +94,16 @@ def test_selection_treats_nan_as_worst_and_ties_as_equal(minmax):
 def test_aaa_normalization_helpers_keep_the_minmax_argument(normalize):
     sizes = np.array([1., 2., 4.])
     np.testing.assert_allclose(normalize(sizes, minmax="max"), 1. - normalize(sizes))
+
+
+def test_roulette_handles_penalties_and_mirrored_objectives():
+    model = ALO.OriginalALO(epoch=1, pop_size=10)
+    from mealpy import Problem
+    model.problem = Problem(bounds=FloatVar(), minmax="min")
+    scores = np.array([-1., -3., -4., np.inf, np.nan])
+    model.generator = np.random.default_rng(45)
+    draws = [model.get_index_roulette_wheel_selection(scores) for _ in range(40)]
+    assert set(draws) == {1, 2}
+    model.problem.minmax = "max"
+    model.generator = np.random.default_rng(45)
+    assert draws == [model.get_index_roulette_wheel_selection(-scores) for _ in range(40)]

@@ -78,19 +78,13 @@ class OriginalFDO(Optimizer):
         Returns:
             float: The fitness weight.
         """
+        if self.problem.minmax == "max":
+            best_fit, current_fit = -best_fit, -current_fit
         if best_fit == 0:
             return 0
-        else:
-            if self.problem.minmax == "min":
-                if best_fit < (0.05 * current_fit):
-                    return 0.2
-                else:
-                    return best_fit / current_fit - weight_factor
-            else:
-                if best_fit > (0.05 * current_fit):
-                    return 0.2
-                else:
-                    return weight_factor - best_fit / current_fit
+        if current_fit == 0 or best_fit < 0.05 * current_fit:
+            return 0.2
+        return best_fit / current_fit - weight_factor
 
     def get_into_levy_bound(self, pos_new):
         """

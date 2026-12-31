@@ -130,7 +130,7 @@ class OriginalGTO(Optimizer):
             theta1 = (1.33 / 1.00029) * np.sin(np.radians(theta2))        # calculate theta_1 using (10)
             VD = np.sin(np.radians(theta1)) * dist      # Eq. 11
             # Eq. (13)
-            pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.pop[idx].target.fitness + VD + H
+            pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.get_cost(self.pop[idx].target) + VD + H
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)
             pop_new.append(agent)
@@ -257,7 +257,7 @@ class Matlab102GTO(Optimizer):
             # to be higher than its actual height due to the refraction of the light.
             VD = np.sin(np.radians(theta1)) * dist      # Eq. 11
             # the behavior of giant trevally when chasing and jumping out of the water is mathematically simulated using (13)
-            pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.pop[idx].target.fitness + VD + H
+            pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.get_cost(self.pop[idx].target) + VD + H
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)
             pop_new.append(agent)
@@ -387,7 +387,7 @@ class Matlab101GTO(Optimizer):
                 # to be higher than its actual height due to the refraction of the light.
                 VD = np.sin(np.radians(theta1)) * dist      # Eq. 11
                 # the behavior of giant trevally when chasing and jumping out of the water is mathematically simulated using (13)
-                pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.pop[idx].target.fitness + VD + H
+                pos_new = self.pop[idx].solution * np.sin(np.radians(theta2)) * self.get_cost(self.pop[idx].target) + VD + H
                 pos_new = self.correct_solution(pos_new)
                 agent = self.generate_empty_agent(pos_new)
                 pop_new.append(agent)

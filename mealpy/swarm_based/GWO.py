@@ -1411,7 +1411,7 @@ class CG_GWO(Optimizer):
 
         # Calculate sigma (equation 9)
         if abs(best.target.fitness) > 1e-10:
-            sigma = np.exp(min((leader.target.fitness - best.target.fitness) / abs(best.target.fitness), 100.0))  # No overflow
+            sigma = np.exp(min((self.get_cost(leader.target) - self.get_cost(best.target)) / abs(best.target.fitness), 100.0))  # No overflow
         else:
             sigma = 1.0
         # Generate Cauchy and Gaussian random variables

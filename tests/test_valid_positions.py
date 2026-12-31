@@ -7,7 +7,7 @@ import pytest
 
 from mealpy import (
     AAA, BSO, CEO, EHO, FDA, GWO, HCO, HO, ICA, INFO, KLA, KOA, SA, SMO, TWO, VCS, WCA, BeesA, FloatVar, LSHADEcnEpSin,
-    SquirrelSA,
+    ASO, BFO, BSA, COA, HGSO, IMODE, MA, RIME, SquirrelSA,
 )
 from mealpy.utils.agent import Agent
 
@@ -126,3 +126,51 @@ def test_hbo_has_a_finite_cycle_length_for_short_runs(epochs, cycles):
         model.initialize_variables()
     assert model.cycles == cycles
     assert model.it_per_cycle == epochs / cycles
+
+
+@pytest.mark.parametrize("optimizer", [MA.OriginalMA, TWO.OppoTWO, BFO.OriginalBFO, HGSO.OriginalHGSO, COA.OriginalCOA,
+                                       partial(COA.OriginalCOA, n_coyotes=2)])
+@pytest.mark.parametrize("mode", ["single", "swarm"])
+def test_odd_population_survives_reproduction_and_regrouping(optimizer, mode):
+    model = optimizer(epoch=3, pop_size=21)
+    problem = dict(bounds=FloatVar(lb=(-2.,) * 5, ub=(5.,) * 5), obj_func=lambda x: x @ x, log_to=None)
+    model.solve(problem, seed=42, mode=mode)
+    assert len(model.pop) == len({id(a) for a in model.pop}) == 21
+    for a in model.pop:
+        assert a.target.fitness == pytest.approx(a.solution @ a.solution)
+
+
+@pytest.mark.parametrize("optimizer", [ASO.OriginalASO, RIME.OriginalRIME, IMODE.OriginalIMODE])
+def test_zero_scores_at_coincident_points(optimizer):
+    model = optimizer(epoch=3, pop_size=20)
+    problem = dict(bounds=FloatVar(lb=-1., ub=1.), obj_func=lambda x: 0., log_to=None)
+    with np.errstate(invalid="raise", divide="raise"):
+        best = model.solve(problem, seed=42, starting_solutions=np.zeros((20, 1)))
+    assert np.isfinite(best.solution).all()
+
+
+def test_bird_local_memory_follows_surviving_positions():
+    model, _, _ = solve(BSA.OriginalBSA, lambda x: x @ x, epoch=12, pop_size=41)
+    for bird in model.pop:
+        np.testing.assert_array_equal(bird.local_solution, bird.solution)
+        assert bird.local_target.fitness == bird.target.fitness
+
+
+def test_imode_credits_the_mutation_it_sampled(monkeypatch):
+    model = IMODE.OriginalIMODE(epoch=4, pop_size=20)
+    select = model._select_operator_indices
+    choices = []
+
+    def record():
+        choices.append(select())
+        return choices[-1]
+
+    monkeypatch.setattr(model, "_select_operator_indices", record)
+    problem = dict(bounds=FloatVar(lb=(-1.,) * 3, ub=(1.,) * 3), obj_func=lambda x: x @ x, log_to=None)
+    model.solve(problem, seed=42)
+    assert len(choices) == model.epoch
+    mutant = np.full((20, 3), 7.)
+    for _ in range(10):
+        trial = model._crossover(mutant, np.zeros(20))
+        assert np.all((trial == 7.).sum(axis=1) == 1)
+        np.testing.assert_array_equal(model._crossover(mutant, np.ones(20)), mutant)

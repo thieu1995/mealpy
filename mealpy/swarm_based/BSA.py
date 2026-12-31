@@ -113,7 +113,8 @@ class OriginalBSA(Optimizer):
             epoch (int): The current iteration
         """
         pos_list = np.array([agent.solution for agent in self.pop])
-        fit_list = np.array([agent.local_target.fitness for agent in self.pop])
+        fit_list = np.array([self.get_cost(agent.local_target) for agent in self.pop])
+        fit_list -= min(0., fit_list.min())
         pos_mean = np.mean(pos_list, axis=0)
         fit_sum = np.sum(fit_list)
 
@@ -127,7 +128,7 @@ class OriginalBSA(Optimizer):
                             self.generator.uniform() * (self.pop[idx].local_solution - self.pop[idx].solution) + \
                             self.c2 * self.generator.uniform() * (self.g_best.solution - self.pop[idx].solution)
                 else:  # Birds keep vigilance. Eq. 2
-                    A1 = self.a1 * np.exp(-self.pop_size * self.pop[idx].local_target.fitness / (self.EPSILON + fit_sum))
+                    A1 = self.a1 * np.exp(-self.pop_size * fit_list[idx] / (self.EPSILON + fit_sum))
                     k = self.generator.choice(list(set(range(0, self.pop_size)) - {idx}))
                     t1 = (fit_list[idx] - fit_list[k]) / (abs(fit_list[idx] - fit_list[k]) + self.EPSILON)
                     A2 = self.a2 * np.exp(t1 * self.pop_size * fit_list[k] / (fit_sum + self.EPSILON))
@@ -146,18 +147,11 @@ class OriginalBSA(Optimizer):
             # Divide the bird swarm into two parts: producers and scroungers.
             min_idx = np.argmin(fit_list)
             max_idx = np.argmax(fit_list)
-            choose = 0
-            if min_idx < 0.5 * self.pop_size and max_idx < 0.5 * self.pop_size:
-                choose = 1
-            if min_idx > 0.5 * self.pop_size and max_idx < 0.5 * self.pop_size:
-                choose = 2
-            if min_idx < 0.5 * self.pop_size and max_idx > 0.5 * self.pop_size:
-                choose = 3
-            if min_idx > 0.5 * self.pop_size and max_idx > 0.5 * self.pop_size:
-                choose = 4
+            split = self.pop_size // 2
+            choose = 1 + int(min_idx >= split) + 2 * int(max_idx >= split)
 
             if choose < 3:  # Producing (Equation 5)
-                for idx in range(int(self.pop_size / 2 + 1), self.pop_size):
+                for idx in range(split, self.pop_size):
                     agent = self.pop[idx].copy()
                     x_new = self.pop[idx].solution + self.generator.uniform(self.problem.lb, self.problem.ub) * self.pop[idx].solution
                     agent.solution = self.correct_solution(x_new)
@@ -167,16 +161,16 @@ class OriginalBSA(Optimizer):
                     agent = self.pop[min_idx].copy()
                     agent.solution = self.correct_solution(x_new)
                     pop_new[min_idx] = agent
-                for i in range(0, int(self.pop_size / 2)):
+                for i in range(0, split):
                     if choose == 2 or min_idx != i:
                         agent = self.pop[i].copy()
                         FL = self.generator.uniform() * 0.4 + self.fc
-                        idx = self.generator.integers(0.5 * self.pop_size + 1, self.pop_size)
+                        idx = self.generator.integers(split, self.pop_size)
                         x_new = self.pop[i].solution + (self.pop[idx].solution - self.pop[i].solution) * FL
                         agent.solution = self.correct_solution(x_new)
                         pop_new[i] = agent
             else:  # Scrounging (Equation 6)
-                for i in range(0, int(0.5 * self.pop_size)):
+                for i in range(0, split):
                     agent = self.pop[i].copy()
                     x_new = self.pop[i].solution + self.generator.uniform(self.problem.lb, self.problem.ub) * self.pop[i].solution
                     agent.solution = self.correct_solution(x_new)
@@ -185,11 +179,12 @@ class OriginalBSA(Optimizer):
                     agent = self.pop[min_idx].copy()
                     x_new = self.pop[min_idx].solution + self.generator.uniform(self.problem.lb, self.problem.ub) * self.pop[min_idx].solution
                     agent.solution = self.correct_solution(x_new)
-                for i in range(int(self.pop_size / 2 + 1), self.pop_size):
+                    pop_new[min_idx] = agent
+                for i in range(split, self.pop_size):
                     if choose == 3 or min_idx != i:
                         agent = self.pop[i].copy()
                         FL = self.generator.uniform() * 0.4 + self.fc
-                        idx = self.generator.integers(0, 0.5 * self.pop_size)
+                        idx = self.generator.integers(0, split)
                         x_new = self.pop[i].solution + (self.pop[idx].solution - self.pop[i].solution) * FL
                         agent.solution = self.correct_solution(x_new)
                         pop_new[i] = agent
@@ -199,3 +194,8 @@ class OriginalBSA(Optimizer):
                 for idx in range(0, self.pop_size):
                     pop_new[idx].target = self.get_target(pop_new[idx].solution)
             self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
+
+        for bird in self.pop:
+            if self.compare_target(bird.target, bird.local_target, self.problem.minmax):
+                bird.local_solution = bird.solution.copy()
+                bird.local_target = bird.target.copy()

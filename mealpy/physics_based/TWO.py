@@ -172,10 +172,11 @@ class OppoTWO(OriginalTWO):
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
-        list_idx = self.generator.choice(range(0, self.pop_size), int(self.pop_size/2), replace=False)
-        pop_temp = [self.pop[list_idx[idx]] for idx in range(0, int(self.pop_size/2))]
+        n_opposite = self.pop_size // 2
+        list_idx = self.generator.choice(self.pop_size, self.pop_size - n_opposite, replace=False)
+        pop_temp = [self.pop[idx] for idx in list_idx]
         pop_oppo = []
-        for idx in range(len(pop_temp)):
+        for idx in range(n_opposite):
             pos_opposite = self.problem.ub + self.problem.lb - pop_temp[idx].solution
             pos_opposite = self.correct_solution(pos_opposite)
             agent = self.generate_empty_agent(pos_opposite)
