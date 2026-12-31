@@ -198,7 +198,7 @@ class OriginalSBO(DevSBO):
         # (percent of the difference between the upper and lower limit (Eq. 7))
         self.sigma = self.psw * (self.problem.ub - self.problem.lb)
         ## Calculate the probability of bowers using Eqs. (1) and (2)
-        fx_list = np.array([agent.target.fitness for agent in self.pop])
+        fx_list = np.array([self.get_cost(agent.target) for agent in self.pop])
         fit_list = fx_list.copy()
         for idx in range(0, self.pop_size):
             if fx_list[idx] < 0:

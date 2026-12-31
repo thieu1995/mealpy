@@ -70,10 +70,10 @@ class OriginalKLA(Optimizer):
             a, b, jj = self.sample_indexes_exclude_one(self.generator, self.pop_size, idx, n_samples=3)
 
             # Get fitness values
-            f_i = self.pop[idx].target.fitness
-            f_a = self.pop[a].target.fitness
-            f_b = self.pop[b].target.fitness
-            f_jj = self.pop[jj].target.fitness
+            f_i = self.get_cost(self.pop[idx].target)
+            f_a = self.get_cost(self.pop[a].target)
+            f_b = self.get_cost(self.pop[b].target)
+            f_jj = self.get_cost(self.pop[jj].target)
 
             # Calculate movement factors (Q parameters)
             q = (f_i - f_jj) / (np.abs(f_i - f_jj) + self.EPSILON)

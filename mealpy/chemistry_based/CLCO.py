@@ -187,11 +187,11 @@ class OriginalCLCO(Optimizer):
         of Eqs. (3)-(4).
         """
         positions = np.asarray([agent.solution for agent in self.pop])
-        fitness = np.asarray([agent.target.fitness for agent in self.pop])
+        fitness = np.asarray([self.get_cost(agent.target) for agent in self.pop])
         distances = np.linalg.norm(positions - self.center.solution, axis=1)
         # Source differs slightly from the printed Eq. (3):
         #   fitness_ratio = ligand_f / (center_f + EPS)
-        fitness_ratio = (fitness / (self.center.target.fitness + self.EPSILON))
+        fitness_ratio = (fitness / (self.get_cost(self.center.target) + self.EPSILON))
         strength = (np.exp(-distances / self.box) / (fitness_ratio + self.EPSILON))
         # Eq. (4)
         strength = (strength / (np.max(strength) + self.EPSILON))
@@ -220,7 +220,7 @@ class OriginalCLCO(Optimizer):
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_agent(pos_new)
             # Greedy acceptance.
-            if agent.target.fitness < self.pop[idx].target.fitness:
+            if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = agent
 
     def crystal_field_phase(self, progress, gamma, ):
@@ -230,7 +230,7 @@ class OriginalCLCO(Optimizer):
         Returns the ranking, best position, and worst position computed before
         the phase. The MATLAB source later reuses these stale values during the Jahn-Teller reset.
         """
-        fitness = np.asarray([agent.target.fitness for agent in self.pop])
+        fitness = np.asarray([self.get_cost(agent.target) for agent in self.pop])
         order = np.argsort(fitness)
         rank_of = np.empty(self.pop_size, dtype=int)
         rank_of[order] = np.arange(1, self.pop_size + 1)
@@ -267,7 +267,7 @@ class OriginalCLCO(Optimizer):
             pos_new = current + step * direction
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_agent(pos_new)
-            if agent.target.fitness < self.pop[idx].target.fitness:
+            if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = agent
         return order, x_best, x_worst
 
@@ -297,7 +297,7 @@ class OriginalCLCO(Optimizer):
         center_pos = (self.center.solution + distortion)
         center_pos = self.correct_solution(center_pos)
         center_new = self.generate_agent(center_pos)
-        if center_new.target.fitness < self.center.target.fitness:
+        if self.compare_target(center_new.target, self.center.target, self.problem.minmax):
             self.center = center_new
 
         # MATLAB source reuses `order` computed before crystal-field updates.
@@ -330,11 +330,11 @@ class OriginalCLCO(Optimizer):
         Perform the sequential in-place ligand exchange of Eqs. (15)-(18).
         """
         # MATLAB source freezes mean fitness before the exchange loop.
-        mean_f = np.mean([agent.target.fitness for agent in self.pop])
+        mean_f = np.mean([self.get_cost(agent.target) for agent in self.pop])
         for idx in range(self.pop_size):
             if self.generator.random() >= delta:
                 continue
-            fitness = np.asarray([agent.target.fitness for agent in self.pop])
+            fitness = np.asarray([self.get_cost(agent.target) for agent in self.pop])
             u = self.generator.random()
             if u < 0.4:
                 pool = np.flatnonzero(fitness < mean_f)
@@ -369,17 +369,16 @@ class OriginalCLCO(Optimizer):
         """
         Update the central ion according to Eqs. (19)-(20).
         """
-        fitness = np.asarray([agent.target.fitness for agent in self.pop])
-        best_idx = np.argmin(fitness)
-        if fitness[best_idx] < self.center.target.fitness:
+        best_agent, _ = self.get_best_agent(self.pop, self.problem.minmax)
+        if self.compare_target(best_agent.target, self.center.target, self.problem.minmax):
             # Eq. (19)
-            self.center = self.pop[best_idx].copy()
+            self.center = best_agent
         elif self.generator.random() < 0.3 * (1.0 - progress):
             # Eq. (20)
             pos_new = (self.center.solution + 0.03 * (1.0 - progress) * (self.generator.random(self.problem.n_dims) - 0.5))
             pos_new = self.correct_solution(pos_new)
             center_new = self.generate_agent(pos_new)
-            if center_new.target.fitness < self.center.target.fitness:
+            if self.compare_target(center_new.target, self.center.target, self.problem.minmax):
                 self.center = center_new
 
     def evolve(self, epoch):
@@ -426,7 +425,7 @@ class OriginalCLCO(Optimizer):
         self.central_ion_phase(progress)
 
         # MATLAB source updates its best tracker from the central ion only.
-        if self.center.target.fitness < self.g_best.target.fitness:
+        if self.compare_target(self.center.target, self.g_best.target, self.problem.minmax):
             self.g_best = self.center.copy()
             self.stall = 0
         else:

@@ -78,7 +78,7 @@ class OriginalTWO(Optimizer):
         return Agent(solution=solution, weight=0.0)
 
     def update_weight__(self, teams):
-        list_fits = np.array([agent.target.fitness for agent in teams])
+        list_fits = np.array([self.get_cost(agent.target) for agent in teams])
         maxx, minn = np.max(list_fits), np.min(list_fits)
         if maxx == minn:
             list_fits = self.generator.uniform(0.0, 1.0, self.pop_size)

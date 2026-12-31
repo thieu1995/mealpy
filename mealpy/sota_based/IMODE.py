@@ -281,15 +281,15 @@ class OriginalIMODE(Optimizer):
         for idx in range(len(matrix_child)):
             pos_new = self.correct_solution(matrix_child[idx])
             agent = self.generate_agent(pos_new)
-            if self.compare_target(agent.target, self.pop[idx].target):
+            if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 improvement_mask[idx] = True
             improvements[idx] = np.abs(self.pop[idx].target.fitness - agent.target.fitness)
             pop_new.append(agent)
 
         # Track operator performance
         op1_mask, op2_mask, op3_mask = self._select_operator_indices()
-        fits = np.array([agent.target.fitness for agent in self.pop])
-        fits_child = np.array([agent.target.fitness for agent in pop_new])
+        fits = np.array([self.get_cost(agent.target) for agent in self.pop])
+        fits_child = np.array([self.get_cost(agent.target) for agent in pop_new])
         relative_improvements = np.maximum(0, (fits - fits_child) / np.abs(fits))
 
         # Update archive with improved solutions

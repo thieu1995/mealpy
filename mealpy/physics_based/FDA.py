@@ -112,7 +112,7 @@ class OriginalFDA(Optimizer):
         pop_new = []
         for idx in range(self.pop_size):
             current = self.pop[idx].solution
-            current_fit = self.pop[idx].target.fitness
+            current_fit = self.get_cost(self.pop[idx].target)
             neighbors = []
             # ----------------------------------------------------------
             # Generate beta neighboring positions, Eqs. (3)-(5)
@@ -138,14 +138,14 @@ class OriginalFDA(Optimizer):
             # ----------------------------------------------------------
             # Best neighbor is better than current flow: Eqs. (6)-(8)
             # ----------------------------------------------------------
-            if best_neighbor.target.fitness < current_fit:
+            if self.get_cost(best_neighbor.target) < current_fit:
                 diff = (current - best_neighbor.solution)
                 # Eq. (7)
                 # The paper defines the slope component-wise through the
                 # positional distance between the flow and its neighbor.
                 denominator = np.abs(diff)
                 denominator = np.where(denominator <= self.EPSILON, self.EPSILON, denominator)
-                slope = (current_fit - best_neighbor.target.fitness) / denominator
+                slope = (current_fit - self.get_cost(best_neighbor.target)) / denominator
 
                 # Eq. (6)
                 velocity = (self.generator.normal(0.0, 1.0, self.problem.n_dims, ) * slope)
@@ -161,7 +161,7 @@ class OriginalFDA(Optimizer):
             # ----------------------------------------------------------
             else:
                 r_idx = self.generator.integers(self.pop_size)
-                if self.pop[r_idx].target.fitness < current_fit:
+                if self.get_cost(self.pop[r_idx].target) < current_fit:
                     pos_new = current + self.generator.normal(0.0, 1.0, self.problem.n_dims) * (self.pop[r_idx].solution - current)
                 else:
                     pos_new = current + 2.0 * self.generator.normal(0.0, 1.0, self.problem.n_dims) * (best_pos - current)

@@ -82,7 +82,7 @@ class OriginalESOA(Optimizer):
         agent = self.generate_empty_agent(solution)
         agent.target = self.get_target(agent.solution)
         agent.local_target = agent.target.copy()
-        agent.g = (np.sum(agent.weights * agent.solution) - agent.target.fitness) * agent.solution
+        agent.g = (np.sum(agent.weights * agent.solution) - self.get_cost(agent.target)) * agent.solution
         return agent
 
     def initialize_variables(self):
@@ -100,13 +100,13 @@ class OriginalESOA(Optimizer):
         for idx in range(0, self.pop_size):
             # Individual Direction
             p_d = self.pop[idx].local_solution - self.pop[idx].solution
-            p_d = p_d * (self.pop[idx].local_target.fitness - self.pop[idx].target.fitness)
+            p_d = p_d * (self.get_cost(self.pop[idx].local_target) - self.get_cost(self.pop[idx].target))
             p_d = p_d / (np.sum(p_d) **2 + self.EPSILON)
             d_p = p_d + self.pop[idx].g
 
             # Group Direction
             c_d = self.g_best.solution - self.pop[idx].solution
-            c_d = c_d * (self.g_best.target.fitness - self.pop[idx].target.fitness)
+            c_d = c_d * (self.get_cost(self.g_best.target) - self.get_cost(self.pop[idx].target))
             c_d = c_d / (np.sum(c_d)**2 + self.EPSILON)
             d_g = c_d + self.g_best.g
 
@@ -159,7 +159,7 @@ class OriginalESOA(Optimizer):
                 if self.compare_target(y_best, self.pop[idx].local_target, self.problem.minmax):
                     self.pop[idx].local_solution = x_best
                     self.pop[idx].local_target = y_best
-                    self.pop[idx].g = (np.sum(self.pop[idx].weights * self.pop[idx].solution) - self.pop[idx].target.fitness) * self.pop[idx].solution
+                    self.pop[idx].g = (np.sum(self.pop[idx].weights * self.pop[idx].solution) - self.get_cost(self.pop[idx].target)) * self.pop[idx].solution
             else:
                 if self.generator.random() < 0.3:
                     self.pop[idx].solution = x_best

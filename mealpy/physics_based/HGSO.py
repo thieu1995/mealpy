@@ -127,12 +127,12 @@ class OriginalHGSO(Optimizer):
         ## Rank and select the number of worst agents using Eq. 11
         N_w = int(self.pop_size * (self.generator.uniform(0, 0.1) + 0.1))
         ## Update the position of the worst agents using Eq. 12
-        sorted_id_pos = np.argsort([x.target.fitness for x in self.pop])
+        _, sorted_id_pos = self.get_sorted_population(self.pop, self.problem.minmax)
 
         pop_new = []
         pop_idx = []
         for item in range(N_w):
-            id = sorted_id_pos[item]
+            id = sorted_id_pos[-1 - item]
             pos_new = self.generator.uniform(self.problem.lb, self.problem.ub)
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)

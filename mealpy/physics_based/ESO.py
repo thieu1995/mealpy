@@ -80,7 +80,7 @@ class OriginalESO(Optimizer):
             # Calculate percentile threshold
             percentile_threshold = (resistance / 2) * 100
             # Find solutions better than percentile
-            fits = np.array([agent.target.fitness for agent in self.pop])
+            fits = np.array([self.get_cost(agent.target) for agent in self.pop])
             fitness_percentile = np.percentile(fits, percentile_threshold)
             ionized_indices = np.where(fits <= fitness_percentile)[0]
             ionized_pop = [self.pop[idx] for idx in ionized_indices]
@@ -161,7 +161,7 @@ class OriginalESO(Optimizer):
             agent_new = self.generate_agent(pos_new)
 
             # Select better position
-            if self.compare_target(agent_new.target, agent.target):
+            if self.compare_target(agent_new.target, agent.target, self.problem.minmax):
                 pop_new.append(agent_new)
             else:
                 pop_new.append(agent)

@@ -73,9 +73,9 @@ class OriginalOrcaOA(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        fit_list = np.array([agent.target.fitness for agent in self.pop])
+        fit_list = np.array([self.get_cost(agent.target) for agent in self.pop])
         # Calculate energy (e_i = F_i - F_s)
-        e = fit_list - self.g_best.target.fitness
+        e = fit_list - self.get_cost(self.g_best.target)
         e_min = np.min(e)
         e_max = np.max(e)
 

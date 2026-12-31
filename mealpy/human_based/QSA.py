@@ -85,7 +85,7 @@ class DevQSA(Optimizer):
 
     def update_business_1__(self, pop=None, current_epoch=None):
         A1, A2, A3 = pop[0].solution, pop[1].solution, pop[2].solution
-        t1, t2, t3 = pop[0].target.fitness, pop[1].target.fitness, pop[2].target.fitness
+        t1, t2, t3 = [self.get_cost(agent.target) for agent in pop[:3]]
         q1, q2, q3 = self.calculate_queue_length__(t1, t2, t3)
         case = None
         for idx in range(self.pop_size):
@@ -127,7 +127,7 @@ class DevQSA(Optimizer):
 
     def update_business_2__(self, pop=None):
         A1, A2, A3 = pop[0].solution, pop[1].solution, pop[2].solution
-        t1, t2, t3 = pop[0].target.fitness, pop[1].target.fitness, pop[2].target.fitness
+        t1, t2, t3 = [self.get_cost(agent.target) for agent in pop[:3]]
         q1, q2, q3 = self.calculate_queue_length__(t1, t2, t3)
         pr = [idx / self.pop_size for idx in range(1, self.pop_size + 1)]
         if t1 > 1.0e-005:
@@ -321,7 +321,7 @@ class LevyQSA(DevQSA):
 
     def update_business_2__(self, pop=None, current_epoch=None):
         A1, A2, A3 = pop[0].solution, pop[1].solution, pop[2].solution
-        t1, t2, t3 = pop[0].target.fitness, pop[1].target.fitness, pop[2].target.fitness
+        t1, t2, t3 = [self.get_cost(agent.target) for agent in pop[:3]]
         q1, q2, q3 = self.calculate_queue_length__(t1, t2, t3)
         pr = [idx / self.pop_size for idx in range(1, self.pop_size + 1)]
         if t1 > 1.0e-6:
