@@ -133,7 +133,8 @@ class OriginalHCO(Optimizer):
         rr = (fit_mean - fits) ** 2
         ll = RR - rr
         LL = (self.g_best.target.fitness - fit_mean)
-        VV = lamda * (ll / (4 * neu * LL))
+        # LL is 0 if all agents have the fitness of the best one
+        VV = lamda * (ll / (4 * neu * LL)) if LL != 0 else np.zeros(self.pop_size)
         pop_new = []
         for idx in range(0, self.pop_size):
             a1 = self.pop_p[idx].solution - self.pop[idx].solution

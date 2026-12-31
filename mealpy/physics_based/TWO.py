@@ -81,8 +81,9 @@ class OriginalTWO(Optimizer):
         list_fits = np.array([self.get_cost(agent.target) for agent in teams])
         maxx, minn = np.max(list_fits), np.min(list_fits)
         if maxx == minn:
-            list_fits = self.generator.uniform(0.0, 1.0, self.pop_size)
-        list_weights = np.exp(-(list_fits - maxx) / (maxx - minn))
+            list_weights = np.ones_like(list_fits)
+        else:
+            list_weights = np.exp(-(list_fits - maxx) / (maxx - minn))
         list_weights = list_weights/np.sum(list_weights) + 0.1
         for idx in range(self.pop_size):
             teams[idx].weight = list_weights[idx]
@@ -420,7 +421,7 @@ class EnhancedTWO(OppoTWO, LevyTWO):
                             pos_new[jdx] = self.problem.ub[jdx]
             pop_new[idx].solution = self.correct_solution(pos_new)
             if self.mode not in self.AVAILABLE_MODES:
-                pop_new[idx].target = self.get_target(pos_new)
+                pop_new[idx].target = self.get_target(pop_new[idx].solution)
                 self.pop[idx] = self.get_better_agent(pop_new[idx], self.pop[idx], self.problem.minmax)
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)

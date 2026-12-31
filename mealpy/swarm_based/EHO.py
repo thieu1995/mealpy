@@ -76,7 +76,7 @@ class OriginalEHO(Optimizer):
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
-        self.pop_group = self.generate_group_population(self.pop, self.n_clans, self.n_individuals)
+        self.pop_group = self.generate_group_population(self.pop, self.n_clans)
 
     def evolve(self, epoch):
         """
@@ -87,25 +87,24 @@ class OriginalEHO(Optimizer):
         """
         # Clan updating operator
         pop_new = []
-        for idx in range(0, self.pop_size):
-            clan_idx = int(idx / self.n_individuals)
-            pos_clan_idx = int(idx % self.n_individuals)
-            if pos_clan_idx == 0:  # The best in clan, because all clans are sorted based on fitness
-                center = np.mean(np.array([agent.solution for agent in self.pop_group[clan_idx]]), axis=0)
-                pos_new = self.beta * center
-            else:
-                pos_new = self.pop_group[clan_idx][pos_clan_idx].solution + self.alpha * self.generator.random() * \
-                          (self.pop_group[clan_idx][0].solution - self.pop_group[clan_idx][pos_clan_idx].solution)
-            pos_new = self.correct_solution(pos_new)
-            agent = self.generate_empty_agent(pos_new)
-            pop_new.append(agent)
-            if self.mode not in self.AVAILABLE_MODES:
-                agent.target = self.get_target(pos_new)
-                self.pop[idx] = self.get_better_agent(agent, self.pop[idx], self.problem.minmax)
+        for clan in self.pop_group:
+            leader, leader_idx = self.get_best_agent(clan, self.problem.minmax)
+            center = np.mean([agent.solution for agent in clan], axis=0)
+            for idx, elephant in enumerate(clan):
+                if idx == leader_idx:
+                    pos_new = self.beta * center
+                else:
+                    step = self.alpha * self.generator.random()
+                    pos_new = elephant.solution + step * (leader.solution - elephant.solution)
+                pos_new = self.correct_solution(pos_new)
+                agent = self.generate_empty_agent(pos_new)
+                if self.mode not in self.AVAILABLE_MODES:
+                    agent.target = self.get_target(pos_new)
+                pop_new.append(agent)
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)
-            self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
-        self.pop_group = self.generate_group_population(self.pop, self.n_clans, self.n_individuals)
+        self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
+        self.pop_group = self.generate_group_population(self.pop, self.n_clans)
         # Separating operator
         for idx in range(0, self.n_clans):
             self.pop_group[idx], _ = self.get_sorted_population(self.pop_group[idx], self.problem.minmax)

@@ -95,15 +95,19 @@ class OriginalWCA(Optimizer):
         self.pop_stream = self.pop[self.nsr:] # Forming Stream
 
         # Designate streams to rivers and sea
-        cost_river_list = np.array([agent.target.fitness for agent in self.pop_best])
-        num_child_in_river_list = np.round(np.abs(cost_river_list / np.sum(cost_river_list)) * n_stream).astype(int)
+        # The absolute values keep the shares between 0 and 1 if the costs differ in sign
+        cost_river_list = np.abs([agent.target.fitness for agent in self.pop_best])
+        total_cost = np.sum(cost_river_list)
+        share_list = cost_river_list / total_cost if total_cost > 0 else np.full(self.nsr, 1.0 / self.nsr)
+        num_child_in_river_list = np.round(share_list * n_stream).astype(int)
         if np.sum(num_child_in_river_list) < n_stream:
             num_child_in_river_list[-1] += n_stream - np.sum(num_child_in_river_list)
         streams = {}
         idx_already_selected = []
         for i in range(0, self.nsr - 1):
             streams[i] = []
-            idx_list = self.generator.choice(list(set(range(0, n_stream)) - set(idx_already_selected)), num_child_in_river_list[i], replace=False).tolist()
+            n_child = min(num_child_in_river_list[i], n_stream - len(idx_already_selected))
+            idx_list = self.generator.choice(list(set(range(0, n_stream)) - set(idx_already_selected)), n_child, replace=False).tolist()
             idx_already_selected += idx_list
             for idx in idx_list:
                 streams[i].append(self.pop_stream[idx])
@@ -133,9 +137,10 @@ class OriginalWCA(Optimizer):
                     stream_new[-1].target = self.get_target(pos_new)
             stream_new = self.update_target_for_population(stream_new)
             self.streams[idx] = stream_new
-            stream_best, _ = self.get_best_agent(stream_new, self.problem.minmax)
-            if self.compare_target(stream_best.target, self.pop_best[idx].target, self.problem.minmax):
-                self.pop_best[idx] = stream_best.copy()
+            if stream_new:  # A river can be without streams
+                stream_best, _ = self.get_best_agent(stream_new, self.problem.minmax)
+                if self.compare_target(stream_best.target, self.pop_best[idx].target, self.problem.minmax):
+                    self.pop_best[idx] = stream_best.copy()
             # Update river
             pos_new = self.pop_best[idx].solution + self.generator.uniform() * self.wc * (self.g_best.solution - self.pop_best[idx].solution)
             pos_new = self.correct_solution(pos_new)

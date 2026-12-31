@@ -139,7 +139,7 @@ class OriginalCEO(Optimizer):
                     
                     # Eq(7) Weight coefficient w_c
                     diff = (agent.target.fitness - f_c) if self.problem.minmax == "min" else (f_c - agent.target.fitness)
-                    w_c = np.exp(- diff / (abs_f_best + self.EPSILON))
+                    w_c = np.exp(min(-diff / (abs_f_best + self.EPSILON), 700.0))  # exp overflows above 709
                     
                     total_force += w_c * f_c_force
                     w_total += w_c

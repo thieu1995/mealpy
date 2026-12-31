@@ -81,9 +81,10 @@ class OriginalKLA(Optimizer):
             Q2 = (f_i - f_b) / (np.abs(f_i - f_b) + self.EPSILON)
 
             # Calculate random components
-            q1 = (f_jj / (f_i + self.EPSILON)) ** (2 * self.generator.random())
-            Q1 = (f_a / (f_i + self.EPSILON)) ** (2 * self.generator.random())
-            Q21 = (f_b / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            # The ratios are negative if the fitness values differ in sign
+            q1 = np.abs(f_jj / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            Q1 = np.abs(f_a / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            Q21 = np.abs(f_b / (f_i + self.EPSILON)) ** (2 * self.generator.random())
 
             # Calculate steps S1, S2, S3
             s1 = q1 * q * self.generator.random(self.problem.n_dims) * (self.pop[jj].solution - self.pop[idx].solution)

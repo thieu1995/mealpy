@@ -72,6 +72,11 @@ class ImprovedBSO(Optimizer):
         self.m_solution = int(self.pop_size / self.m_clusters)
         self.pop_group, self.centers = None, None
 
+    def _cluster_positions(self):
+        for cluster_id, group in enumerate(self.pop_group):
+            for location_id in range(len(group)):
+                yield cluster_id, location_id
+
     def find_cluster__(self, pop_group):
         centers = []
         for idx in range(0, self.m_clusters):
@@ -82,7 +87,7 @@ class ImprovedBSO(Optimizer):
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
-        self.pop_group = self.generate_group_population(self.pop, self.m_clusters, self.m_solution)
+        self.pop_group = self.generate_group_population(self.pop, self.m_clusters)
         self.centers = self.find_cluster__(self.pop_group)
 
     def evolve(self, epoch):
@@ -96,10 +101,8 @@ class ImprovedBSO(Optimizer):
         if self.generator.uniform() < self.p1:  # p_5a
             idx = self.generator.integers(0, self.m_clusters)
             self.centers[idx] = self.generate_agent()
-        pop_group = self.pop_group
-        for idx in range(0, self.pop_size):  # Generate new individuals
-            cluster_id = int(idx / self.m_solution)
-            location_id = int(idx % self.m_solution)
+        pop_group = [group.copy() for group in self.pop_group]
+        for cluster_id, location_id in self._cluster_positions():
 
             if self.generator.uniform() < self.p2:  # p_6b
                 if self.generator.uniform() < self.p3:
@@ -112,8 +115,8 @@ class ImprovedBSO(Optimizer):
                 if self.generator.uniform() < self.p4:
                     pos_new = 0.5 * (self.centers[id1].solution + self.centers[id2].solution) + epsilon * self.generator.normal(0, 1, self.problem.n_dims)
                 else:
-                    rand_id1 = self.generator.integers(0, self.m_solution)
-                    rand_id2 = self.generator.integers(0, self.m_solution)
+                    rand_id1 = self.generator.integers(len(self.pop_group[id1]))
+                    rand_id2 = self.generator.integers(len(self.pop_group[id2]))
                     pos_new = 0.5 * (self.pop_group[id1][rand_id1].solution + self.pop_group[id2][rand_id2].solution) + \
                               epsilon * self.generator.normal(0, 1, self.problem.n_dims)
             pos_new = self.correct_solution(pos_new)
@@ -128,6 +131,7 @@ class ImprovedBSO(Optimizer):
                 pop_group[idx] = self.greedy_selection_population(self.pop_group[idx], pop_group[idx], self.problem.minmax)
 
         # Needed to update the centers and population
+        self.pop_group = pop_group
         self.centers = self.find_cluster__(pop_group)
         self.pop = []
         for idx in range(0, self.m_clusters):
@@ -208,25 +212,25 @@ class OriginalBSO(ImprovedBSO):
         if self.generator.random() < self.p1:  # p_5a
             idx = self.generator.integers(0, self.m_clusters)
             self.centers[idx] = self.generate_agent()
-        pop_group = self.pop_group
-        for idx in range(0, self.pop_size):  # Generate new individuals
-            cluster_id = int(idx / self.m_solution)
-            location_id = int(idx % self.m_solution)
+        pop_group = [group.copy() for group in self.pop_group]
+        for cluster_id, location_id in self._cluster_positions():
             if self.generator.uniform() < self.p2:  # p_6b
                 if self.generator.uniform() < self.p3:  # p_6i
-                    cluster_id = self.generator.integers(0, self.m_clusters)
-                if self.generator.uniform() < self.p3:
-                    pos_new = self.centers[cluster_id].solution + epsilon * self.generator.normal(0, 1, self.problem.n_dims)
+                    source = self.generator.integers(self.m_clusters)
                 else:
-                    rand_idx = self.generator.integers(0, self.m_solution)
-                    pos_new = self.pop_group[cluster_id][rand_idx].solution + self.generator.normal(0, 1, self.problem.n_dims)
+                    source = cluster_id
+                if self.generator.uniform() < self.p3:
+                    pos_new = self.centers[source].solution + epsilon * self.generator.normal(0, 1, self.problem.n_dims)
+                else:
+                    rand_idx = self.generator.integers(len(self.pop_group[source]))
+                    pos_new = self.pop_group[source][rand_idx].solution + self.generator.normal(0, 1, self.problem.n_dims)
             else:
                 id1, id2 = self.generator.choice(range(0, self.m_clusters), 2, replace=False)
                 if self.generator.uniform() < self.p4:
                     pos_new = 0.5 * (self.centers[id1].solution + self.centers[id2].solution) + epsilon * self.generator.normal(0, 1, self.problem.n_dims)
                 else:
-                    rand_id1 = self.generator.integers(0, self.m_solution)
-                    rand_id2 = self.generator.integers(0, self.m_solution)
+                    rand_id1 = self.generator.integers(len(self.pop_group[id1]))
+                    rand_id2 = self.generator.integers(len(self.pop_group[id2]))
                     pos_new = 0.5 * (self.pop_group[id1][rand_id1].solution + self.pop_group[id2][rand_id2].solution) + \
                               epsilon * self.generator.normal(0, 1, self.problem.n_dims)
             pos_new = self.correct_solution(pos_new)
@@ -240,6 +244,7 @@ class OriginalBSO(ImprovedBSO):
                 pop_group[idx] = self.update_target_for_population(pop_group[idx])
                 pop_group[idx] = self.greedy_selection_population(self.pop_group[idx], pop_group[idx], self.problem.minmax)
         # Needed to update the centers and population
+        self.pop_group = pop_group
         self.centers = self.find_cluster__(pop_group)
         self.pop = []
         for idx in range(0, self.m_clusters):

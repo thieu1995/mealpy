@@ -804,22 +804,28 @@ class Optimizer:
         pos_new = self.problem.lb + self.problem.ub - g_best.solution + self.generator.uniform() * (g_best.solution - agent.solution)
         return self.correct_solution(pos_new)
 
-    def generate_group_population(self, pop: List[Agent], n_groups: int, m_agents: int) -> List:
+    def generate_group_population(self, pop: List[Agent], n_groups: int, m_agents: int = None) -> List:
         """
         Generate a list of group population from pop
 
         Args:
             pop: The current population
             n_groups: The n groups
-            m_agents: The m agents in each group
+            m_agents: Fixed group size. If omitted, distribute all agents as evenly as possible.
 
         Returns:
             A list of group population
         """
+        if m_agents is None:
+            size, extra = divmod(len(pop), n_groups)
+        else:
+            size, extra = m_agents, 0
         pop_group = []
-        for idx in range(0, n_groups):
-            group = pop[idx * m_agents: (idx + 1) * m_agents]
-            pop_group.append([agent.copy() for agent in group])
+        start = 0
+        for idx in range(n_groups):
+            end = start + size + (idx < extra)
+            pop_group.append([agent.copy() for agent in pop[start:end]])
+            start = end
         return pop_group
 
     ### Crossover

@@ -91,9 +91,9 @@ class OriginalFDA(Optimizer):
         """
         ratio = epoch / self.epoch
         # At the final iteration, the base 1 - ratio becomes zero.
-        # A tiny positive value prevents undefined 0**negative operations
+        # A small positive value prevents undefined 0**negative operations
         # without changing the search equation during ordinary iterations.
-        base = max(1.0 - ratio, np.finfo(float).tiny)
+        base = max(1.0 - ratio, np.finfo(float).eps)
         randn = self.generator.normal()
         w = (base ** (2.0 * randn) * (self.generator.random(self.problem.n_dims) * ratio) * self.generator.random(self.problem.n_dims))
         return w
