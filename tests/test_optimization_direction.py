@@ -86,3 +86,9 @@ def test_selection_treats_nan_as_worst_and_ties_as_equal(minmax):
         assert model.greedy_selection_population([x], [y], minmax)[0] is good
         assert model.get_better_agent(x, y, minmax).target.fitness == 2.
         assert np.isnan(model.get_better_agent(x, y, minmax, reverse=True).target.fitness)
+
+
+@pytest.mark.parametrize("normalize", [AAA.OriginalAAA.calculate_energy, AAA.OriginalAAA.calculate_friction])
+def test_aaa_normalization_helpers_keep_the_minmax_argument(normalize):
+    sizes = np.array([1., 2., 4.])
+    np.testing.assert_allclose(normalize(sizes, minmax="max"), 1. - normalize(sizes))

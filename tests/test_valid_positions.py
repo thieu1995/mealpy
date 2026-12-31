@@ -115,3 +115,14 @@ def test_equal_team_scores_produce_equal_finite_weights():
     with np.errstate(invalid="raise", divide="raise"):
         teams = model.update_weight__(model.pop)
     np.testing.assert_allclose([agent.weight for agent in teams], 0.1 + 1 / model.pop_size)
+
+
+@pytest.mark.parametrize("epochs, cycles", [(1, 1), (24, 1), (25, 1), (50, 2)])
+def test_hbo_has_a_finite_cycle_length_for_short_runs(epochs, cycles):
+    from mealpy import HBO
+
+    model = HBO.OriginalHBO(epoch=epochs, pop_size=10)
+    with np.errstate(divide="raise", invalid="raise"):
+        model.initialize_variables()
+    assert model.cycles == cycles
+    assert model.it_per_cycle == epochs / cycles

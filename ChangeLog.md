@@ -52,6 +52,24 @@ MEALPY adds 94 optimizer classes, bringing the total to 400. The
 + The six surrogate-assisted optimizers keep true evaluations in `archive` and honor `max_fe` during infill.
   No new runtime dependencies are required.
 
+## Bug fixes and compatibility
+
++ `Tuner` selects the highest mean for maximization and the lowest mean for minimization.
+  A smaller standard deviation breaks ties in either direction.
++ `FloatVar` and `IntegerVar` reject empty, reversed and non-finite numeric bounds at construction.
+  Fixed dimensions with equal lower and upper bounds remain supported.
++ `Problem.encode_solution` checks the encoded width of each variable before combining them.
+  Decoding and correction expect a flat vector with exactly `n_dims` entries.
++ `Agent` equality and hashing now use exact coordinates and shape. Use
+  `np.allclose(a.solution, b.solution)` for approximate comparisons of same-shaped arrays.
+  Duplicate agents copy evaluated targets independently.
++ Population selection ranks NaN scores last for both directions. A valid score can replace
+  an initial NaN. Several optimizers now account for maximization in their update equations.
++ EHO and both BSO variants keep all agents when population size is uneven across groups.
+  ICA keeps the surviving countries during competition. TWO assigns equal weights to tied teams.
++ CSO seeking changes at least one dimension and supports small tournaments. BFO preserves
+  fractional step sizes, EP resets wins each generation, and FA selects from all fireworks.
+  HBO uses one cycle for runs shorter than 25 epochs.
 
 # Version 3.1.0
 
