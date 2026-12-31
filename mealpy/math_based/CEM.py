@@ -87,8 +87,7 @@ class OriginalCEM(Optimizer):
         pop_best = self.pop[:self.n_best]
         pos_list = np.array([agent.solution for agent in pop_best])
         means_new = np.mean(pos_list, axis=0)
-        means_new_repeat = np.repeat(means_new.reshape((1, -1)), self.n_best, axis=0)
-        stdevs_new = np.mean((pos_list - means_new_repeat) ** 2, axis=0)
+        stdevs_new = np.std(pos_list, axis=0)
         self.means = self.alpha * self.means + (1.0 - self.alpha) * means_new
         self.stdevs = np.abs(self.alpha * self.stdevs + (1.0 - self.alpha) * stdevs_new)
         ## Create new population for next generation

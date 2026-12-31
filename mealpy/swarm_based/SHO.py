@@ -84,8 +84,8 @@ class OriginalSHO(Optimizer):
             E = 2 * hh * rd2 - hh
 
             if self.generator.random() < 0.5:
-                D_h = np.abs(np.dot(B, self.g_best.solution) - self.pop[idx].solution)
-                pos_new = self.g_best.solution - np.dot(E, D_h)
+                D_h = np.abs(B * self.g_best.solution - self.pop[idx].solution)
+                pos_new = self.g_best.solution - E * D_h
             else:
                 N = 1
                 for _ in range(0, self.n_trials):
@@ -100,8 +100,8 @@ class OriginalSHO(Optimizer):
                 circle_list = []
                 idx_list = self.generator.choice(range(0, self.pop_size), N, replace=False)
                 for j in range(0, N):
-                    D_h = np.abs(np.dot(B, self.g_best.solution) - self.pop[idx_list[j]].solution)
-                    p_k = self.g_best.solution - np.dot(E, D_h)
+                    D_h = np.abs(B * self.g_best.solution - self.pop[idx_list[j]].solution)
+                    p_k = self.g_best.solution - E * D_h
                     circle_list.append(p_k)
                 pos_new = np.mean(np.array(circle_list), axis=0)
             pos_new = self.correct_solution(pos_new)

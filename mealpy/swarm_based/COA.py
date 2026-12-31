@@ -96,7 +96,7 @@ class OriginalCOA(Optimizer):
             self.pop_group[p], _ = self.get_sorted_population(self.pop_group[p], self.problem.minmax)
             # Detect alphas according to the costs (Eq. 5)
             # Compute the social tendency of the pack (Eq. 6)
-            tendency = np.mean([agent.solution for agent in self.pop_group[p]])
+            tendency = np.median([agent.solution for agent in self.pop_group[p]], axis=0)
 
             #  Update coyotes' social condition
             pop_new = []

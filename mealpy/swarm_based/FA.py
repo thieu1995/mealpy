@@ -87,22 +87,20 @@ class OriginalFA(Optimizer):
         Args:
             epoch (int): The current iteration
         """
-        fit_list = np.array([agent.target.fitness for agent in self.pop])
-        fit_list = sorted(fit_list)
+        costs = np.array([self.get_cost(agent.target) for agent in self.pop])
+        to_worst = costs.max() - costs
+        to_best = costs - costs.min()
+        spark_counts = self.max_sparks * to_worst / (to_worst.sum() + self.EPSILON)
+        amplitudes = self.max_ea * to_best / (to_best.sum() + self.EPSILON)
         pop_new = []
-        for idx in range(0, self.pop_size):
-            si = self.max_sparks * (fit_list[-1] - self.pop[idx].target.fitness) / \
-                 (self.pop_size * fit_list[-1] - np.sum(fit_list) + self.EPSILON)
-            Ai = self.max_ea * (self.pop[idx].target.fitness - fit_list[0]) / \
-                 (np.sum(fit_list) - fit_list[0] + self.EPSILON)
+        for idx, (si, Ai) in enumerate(zip(spark_counts, amplitudes)):
             if si < self.p_a * self.max_sparks:
                 si_ = int(round(self.p_a * self.max_sparks) + 1)
-            elif si > self.p_b * self.m_sparks:
+            elif si > self.p_b * self.max_sparks:
                 si_ = int(round(self.p_b * self.max_sparks) + 1)
             else:
                 si_ = int(round(si) + 1)
             ## Algorithm 1
-            pop_new = []
             for j in range(0, si_):
                 pos_new = self.pop[idx].solution.copy()
                 list_idx = self.generator.choice(range(0, self.problem.n_dims), round(self.generator.uniform() * self.problem.n_dims), replace=False)
@@ -115,7 +113,6 @@ class OriginalFA(Optimizer):
                 pop_new.append(agent)
                 if self.mode not in self.AVAILABLE_MODES:
                     pop_new[-1].target = self.get_target(pos_new)
-            pop_new = self.update_target_for_population(pop_new)
 
         for _ in range(0, self.m_sparks):
             idx = self.generator.integers(0, self.pop_size)

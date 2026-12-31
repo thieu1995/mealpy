@@ -101,6 +101,8 @@ class OriginalEP(Optimizer):
         # Update the global best
         children, _ = self.get_sorted_population(child, self.problem.minmax)
         pop = children + self.pop
+        for agent in pop:
+            agent.win = 0
         for i in range(0, len(pop)):
             ## Tournament winner (Tried with bout_size times)
             for idx in range(0, self.n_bout_size):
@@ -183,6 +185,8 @@ class LevyEP(OriginalEP):
         # Update the global best
         children, _ = self.get_sorted_population(child, self.problem.minmax)
         pop = children + self.pop
+        for agent in pop:
+            agent.win = 0
         for i in range(0, len(pop)):
             ## Tournament winner (Tried with bout_size times)
             for idx in range(0, self.n_bout_size):

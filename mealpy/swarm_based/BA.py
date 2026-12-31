@@ -206,7 +206,7 @@ class AdaptiveBA(Optimizer):
             x_new = self.pop[idx].solution + agent.velocity
             ## Local Search around g_best position
             if self.generator.random() > agent.pulse_rate:
-                x_new = self.g_best.solution + mean_a * self.generator.normal(-1, 1)
+                x_new = self.g_best.solution + mean_a * self.generator.uniform(-1, 1, self.problem.n_dims)
             pos_new = self.correct_solution(x_new)
             agent.solution = pos_new
             pop_new.append(agent)
@@ -214,6 +214,7 @@ class AdaptiveBA(Optimizer):
                 pop_new[-1].target = self.get_target(pos_new)
         pop_new = self.update_target_for_population(pop_new)
         for idx in range(0, self.pop_size):
+            self.pop[idx].velocity = pop_new[idx].velocity
             ## Replace the old position by the new one when its has better fitness.
             ##  and then update loudness and emission rate
             if self.compare_target(pop_new[idx].target, self.pop[idx].target, self.problem.minmax) and self.generator.random() < pop_new[idx].loudness:
