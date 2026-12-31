@@ -11,7 +11,10 @@ from mealpy import get_all_optimizers, get_optimizer_by_class, get_optimizer_by_
 
 def main():
     optimizers = get_all_optimizers(verbose=False)
-    print(f"Found {len(optimizers)} optimizer classes.")
+    deprecated = sorted(name for name, cls in optimizers.items() if cls.__dict__.get("DEPRECATED", False))
+    print(f"Found {len(optimizers) - len(deprecated)} active optimizer classes.")
+    if deprecated:
+        print(f"Deprecated names available for compatibility: {', '.join(deprecated)}")
     for name in ("BaseGA", "OriginalPSO"):
         optimizer = get_optimizer_by_class(name)
         print(f"{name} = {optimizer.__module__}.{optimizer.__name__}")
