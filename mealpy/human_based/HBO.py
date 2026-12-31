@@ -71,7 +71,7 @@ class OriginalHBO(Optimizer):
         self.sort_flag = False
 
     def initialize_variables(self):
-        self.cycles = np.floor(self.epoch / 25)
+        self.cycles = max(1, self.epoch // 25)
         self.it_per_cycle = self.epoch / self.cycles
         self.qtr_cycle = self.it_per_cycle / 4
 

@@ -121,7 +121,7 @@ class OriginalSRSR(Optimizer):
 
         for idx in range(0, self.pop_size):
             # --------- Calculate Degree Of Cost Movement Of Robots During Movement --------------
-            self.pop[idx].target_move = self.pop[idx].target.fitness - self.pop[idx].target_new.fitness
+            self.pop[idx].target_move = self.get_cost(self.pop[idx].target) - self.get_cost(self.pop[idx].target_new)
             self.pop[idx].solution_new = pop_new[idx].solution.copy()
             self.pop[idx].target_new = pop_new[idx].target.copy()
             # ---------- Progress Assessment: Replacing More Quality Solutions With Previous Ones ------
@@ -159,7 +159,7 @@ class OriginalSRSR(Optimizer):
 
         for idx in range(0, self.pop_size):
             # --------- Calculate Degree Of Cost Movement Of Robots During Movement --------------
-            self.pop[idx].target_move = self.pop[idx].target.fitness - self.pop[idx].target_new.fitness
+            self.pop[idx].target_move = self.get_cost(self.pop[idx].target) - self.get_cost(self.pop[idx].target_new)
             self.pop[idx].solution_new = pop_new[idx].solution.copy()
             self.pop[idx].target_new = pop_new[idx].target.copy()
             # ---------- Progress Assessment: Replacing More Quality Solutions With Previous Ones ------

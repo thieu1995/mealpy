@@ -86,7 +86,7 @@ class OriginalASO(Optimizer):
         return np.where(condition, solution, rand_pos)
 
     def update_mass__(self, population):
-        list_fit = np.array([agent.target.fitness for agent in population])
+        list_fit = np.array([self.get_cost(agent.target) for agent in population])
         list_fit = np.exp(-(list_fit - np.max(list_fit)) / (np.max(list_fit) - np.min(list_fit) + self.EPSILON))
         list_fit = list_fit / np.sum(list_fit)
         for idx in range(0, self.pop_size):
@@ -98,13 +98,10 @@ class OriginalASO(Optimizer):
         # g0 = 1.1, u = 2.4
         rsmin = 1.1 + 0.1 * np.sin(iteration / self.epoch * np.pi / 2)
         rsmax = 1.24
-        if radius / average_dist < rsmin:
-            rs = rsmin
+        if average_dist == 0:
+            rs = rsmin if radius == 0 else rsmax
         else:
-            if radius / average_dist > rsmax:
-                rs = rsmax
-            else:
-                rs = radius / average_dist
+            rs = min(rsmax, max(rsmin, radius / average_dist))
         potential = c * (12 * (-rs) ** (-13) - 6 * (-rs) ** (-7))
         return potential
 
@@ -113,11 +110,8 @@ class OriginalASO(Optimizer):
         pop = self.update_mass__(population)
         G = np.exp(-20.0 * iteration / self.epoch)
         k_best = int(self.pop_size - (self.pop_size - 2) * (iteration / self.epoch) ** 0.5) + 1
-        if self.problem.minmax == "min":
-            k_best_pop = sorted(pop, key=lambda agent: agent.mass, reverse=True)[:k_best].copy()
-        else:
-            k_best_pop = sorted(pop, key=lambda agent: agent.mass)[:k_best].copy()
-        mk_average = np.mean([agent.solution for agent in k_best_pop])
+        k_best_pop = sorted(pop, key=lambda agent: agent.mass, reverse=True)[:k_best].copy()
+        mk_average = np.mean([agent.solution for agent in k_best_pop], axis=0)
         acc_list = np.zeros((self.pop_size, self.problem.n_dims))
         for idx in range(0, self.pop_size):
             dist_average = np.linalg.norm(pop[idx].solution - mk_average)

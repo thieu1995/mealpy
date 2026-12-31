@@ -200,7 +200,7 @@ class OriginalMVO(DevMVO):
         wep = self.wep_min + epoch * ((self.wep_max - self.wep_min) / self.epoch)
         # Travelling Distance Rate (Formula): Eq. (3.4) in the paper
         tdr = 1 - epoch ** (1.0 / 6) / self.epoch ** (1.0 / 6)
-        list_fitness_raw = np.array([item.target.fitness for item in self.pop])
+        list_fitness_raw = np.array([self.get_cost(item.target) for item in self.pop])
         maxx = max(list_fitness_raw)
         if maxx > (2 ** 64 - 1):
             list_fitness_normalized = self.generator.uniform(0, 0.1, self.pop_size)

@@ -127,13 +127,15 @@ class OriginalHCO(Optimizer):
         """
         lamda = self.generator.random()
         neu = 2
-        fits = np.array([agent.target.fitness for agent in self.pop])
+        fits = np.array([self.get_cost(agent.target) for agent in self.pop])
+        best_cost = self.get_cost(self.g_best.target)
         fit_mean = np.mean(fits)
-        RR = (self.g_best.target.fitness - fits) ** 2
+        RR = (best_cost - fits) ** 2
         rr = (fit_mean - fits) ** 2
         ll = RR - rr
-        LL = (self.g_best.target.fitness - fit_mean)
-        VV = lamda * (ll / (4 * neu * LL))
+        LL = (best_cost - fit_mean)
+        # LL is 0 if all agents have the fitness of the best one
+        VV = lamda * (ll / (4 * neu * LL)) if LL != 0 else np.zeros(self.pop_size)
         pop_new = []
         for idx in range(0, self.pop_size):
             a1 = self.pop_p[idx].solution - self.pop[idx].solution

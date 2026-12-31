@@ -63,6 +63,10 @@ class OriginalINFO(Optimizer):
         self.set_parameters(["epoch", "pop_size"])
         self.sort_flag = True
 
+    def get_denominator__(self, fitness_difference: float) -> float:
+        # A difference of -1 is common for integer-valued objective functions
+        return fitness_difference + 1 or self.EPSILON
+
     def evolve(self, epoch):
         """
         The main operations (equations) of algorithm. Inherit from Optimizer class
@@ -84,10 +88,10 @@ class OriginalINFO(Optimizer):
             a, b, c = self.generator.choice(range(0, self.pop_size), 3, replace=False)
             e1 = 1e-25
             epsilon = e1 * self.generator.random()
-            fit_a = self.pop[a].target.fitness
-            fit_b = self.pop[b].target.fitness
-            fit_c = self.pop[c].target.fitness
-            omg1 = np.max([fit_a, fit_b, fit_c])
+            fit_a = self.get_cost(self.pop[a].target)
+            fit_b = self.get_cost(self.pop[b].target)
+            fit_c = self.get_cost(self.pop[c].target)
+            omg1 = np.max([fit_a, fit_b, fit_c]) or self.EPSILON
             MM1 = np.array([fit_a - fit_b, fit_a - fit_c, fit_b - fit_c])
 
             w1 = np.cos(MM1[0] + np.pi) * np.exp(-np.abs(MM1[0] / omg1))       # Eq. (4.2)
@@ -98,10 +102,10 @@ class OriginalINFO(Optimizer):
                 w2 * (self.pop[a].solution - self.pop[c].solution) +
                 w3 * (self.pop[b].solution - self.pop[c].solution)) / (Wt1 + 1) + epsilon
 
-            fit_1 = self.g_best.target.fitness
-            fit_2 = better.target.fitness
-            fit_3 = g_worst.target.fitness
-            omg2 = np.max([fit_1, fit_2, fit_3])
+            fit_1 = self.get_cost(self.g_best.target)
+            fit_2 = self.get_cost(better.target)
+            fit_3 = self.get_cost(g_worst.target)
+            omg2 = np.max([fit_1, fit_2, fit_3]) or self.EPSILON
             MM2 = np.array([fit_1 - fit_2, fit_1 - fit_3, fit_2 - fit_3])
             w4 = np.cos(MM2[0] + np.pi) * np.exp(-np.abs(MM2[0] / omg2))        # Eq. (4.7)
             w5 = np.cos(MM2[1] + np.pi) * np.exp(-np.abs(MM2[1] / omg2))        # Eq. (4.8)
@@ -115,14 +119,14 @@ class OriginalINFO(Optimizer):
             mean_rule = r * WM1 + (1 - r) * WM2         # Eq. (4)
             if self.generator.random() < 0.5:                # Eq. (8)
                 z1 = self.pop[idx].solution + sigma * (self.generator.random() * mean_rule) + self.generator.random() * \
-                     (self.g_best.solution - self.pop[a].solution) / (fit_1 - fit_a + 1)
+                     (self.g_best.solution - self.pop[a].solution) / self.get_denominator__(fit_1 - fit_a)
                 z2 = self.g_best.solution + sigma * (self.generator.random() * mean_rule) + self.generator.random() * \
-                     (self.pop[a].solution - self.pop[b].solution) / (fit_a - fit_b + 1)
+                     (self.pop[a].solution - self.pop[b].solution) / self.get_denominator__(fit_a - fit_b)
             else:
                 z1 = self.pop[a].solution + sigma * (self.generator.random() * mean_rule) + self.generator.random() * \
-                     (self.pop[b].solution - self.pop[c].solution) / (fit_b - fit_c + 1)
+                     (self.pop[b].solution - self.pop[c].solution) / self.get_denominator__(fit_b - fit_c)
                 z2 = better.solution + sigma * (self.generator.random() * mean_rule) + self.generator.random() * \
-                     (self.pop[a].solution - self.pop[b].solution) / (fit_a - fit_b + 1)
+                     (self.pop[a].solution - self.pop[b].solution) / self.get_denominator__(fit_a - fit_b)
             ## Vector combining stage
             mu = 0.05 * self.generator.random(self.problem.n_dims)
             u1 = z1 + mu * np.abs(z1 - z2)      # Eq. (10.1)

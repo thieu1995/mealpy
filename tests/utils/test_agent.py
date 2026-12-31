@@ -132,3 +132,36 @@ def test_in_place_mutation_keeps_fitness_paired_with_solution():
             g_best = model.solve(problem, seed=seed)
             for agent in [g_best, *model.pop]:
                 assert abs(agent.target.fitness - np.sum(agent.solution ** 2)) < 1e-9
+
+
+def test_only_identical_positions_can_share_fitness():
+    source = Agent(solution=np.array([1.0]), target=Target(5.))
+    for solution in ([1.0000009], [1., 1.], [[1.]], None):
+        agent = Agent(solution=solution, target=Target(8.))
+        assert agent != source
+        assert len({agent, source}) == 2
+        assert not agent.sync_if_duplicate(source)
+        assert agent.target.fitness == 8.
+    same = Agent(solution=[1.])
+    assert len({same, source}) == 1
+    assert same.sync_if_duplicate(source)
+    assert same.target.fitness == 5.
+    assert same.target is not source.target
+    assert not same.sync_if_duplicate(Agent(solution=[1.]))
+    assert same.target.fitness == 5.
+
+
+def test_uninitialized_agents_are_distinct():
+    first, second = Agent(), Agent(target=Target(7.))
+    assert first == first
+    assert len({first, second}) == 2
+    assert not first.sync_if_duplicate(second)
+
+
+def test_agent_prefers_an_evaluated_solution_over_nan():
+    valid, invalid = Agent(target=Target(0.)), Agent(target=Target(np.nan))
+    for direction in ("min", "max"):
+        assert valid.is_better_than(invalid, direction)
+        assert not invalid.is_better_than(valid, direction)
+        assert valid.get_better_solution(invalid, direction) is valid
+        assert invalid.get_better_solution(valid, direction) is valid

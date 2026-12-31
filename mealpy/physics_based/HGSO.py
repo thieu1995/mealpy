@@ -76,7 +76,7 @@ class OriginalHGSO(Optimizer):
     def initialization(self):
         if self.pop is None:
             self.pop = self.generate_population(self.pop_size)
-        self.pop_group = self.generate_group_population(self.pop, self.n_clusters, self.n_elements)
+        self.pop_group = self.generate_group_population(self.pop, self.n_clusters)
         self.p_best = self.get_best_solution_in_team__(self.pop_group)  # multiple element
 
     def flatten_group__(self, group):
@@ -103,12 +103,15 @@ class OriginalHGSO(Optimizer):
         for idx in range(self.n_clusters):
             ### Loop based on the number of individual in each gases type
             pop_new = []
-            for jdx in range(self.n_elements):
+            for jdx in range(len(self.pop_group[idx])):
                 F = -1.0 if self.generator.uniform() < 0.5 else 1.0
                 ##### Based on Eq. 8, 9, 10
                 self.H_j = self.H_j * np.exp(-self.C_j * (1.0 / np.exp(-epoch / self.epoch) - 1.0 / self.T0))
                 S_ij = self.K * self.H_j * self.P_ij
-                gama = self.beta * np.exp(- ((self.p_best[idx].target.fitness + self.epsilon) / (self.pop_group[idx][jdx].target.fitness + self.epsilon)))
+                best_cost = self.get_cost(self.p_best[idx].target)
+                cost = self.get_cost(self.pop_group[idx][jdx].target)
+                offset = min(0., best_cost, cost)
+                gama = self.beta * np.exp(-(best_cost - offset + self.epsilon) / (cost - offset + self.epsilon))
                 pos_new = self.pop_group[idx][jdx].solution + F * self.generator.uniform() * gama * (self.p_best[idx].solution - self.pop_group[idx][jdx].solution) + \
                        F * self.generator.uniform() * self.alpha * (S_ij * self.g_best.solution - self.pop_group[idx][jdx].solution)
                 pos_new = self.correct_solution(pos_new)
@@ -127,12 +130,12 @@ class OriginalHGSO(Optimizer):
         ## Rank and select the number of worst agents using Eq. 11
         N_w = int(self.pop_size * (self.generator.uniform(0, 0.1) + 0.1))
         ## Update the position of the worst agents using Eq. 12
-        sorted_id_pos = np.argsort([x.target.fitness for x in self.pop])
+        _, sorted_id_pos = self.get_sorted_population(self.pop, self.problem.minmax)
 
         pop_new = []
         pop_idx = []
         for item in range(N_w):
-            id = sorted_id_pos[item]
+            id = sorted_id_pos[-1 - item]
             pos_new = self.generator.uniform(self.problem.lb, self.problem.ub)
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)
@@ -143,5 +146,5 @@ class OriginalHGSO(Optimizer):
         pop_new = self.update_target_for_population(pop_new)
         for idx, id_selected in enumerate(pop_idx):
             self.pop[id_selected] = pop_new[idx].copy()
-        self.pop_group = self.generate_group_population(self.pop, self.n_clusters, self.n_elements)
+        self.pop_group = self.generate_group_population(self.pop, self.n_clusters)
         self.p_best = self.get_best_solution_in_team__(self.pop_group)

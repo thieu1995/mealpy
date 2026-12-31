@@ -1,7 +1,7 @@
 Welcome to MEALPY's documentation!
 ==================================
 
-.. image:: https://img.shields.io/badge/release-3.1.0-yellow.svg
+.. image:: https://img.shields.io/badge/release-3.2.0-yellow.svg
    :target: https://github.com/thieu1995/mealpy/releases
 
 .. image:: https://badge.fury.io/py/mealpy.svg
@@ -77,6 +77,9 @@ Features
 
    pages/general/introduction.rst
    pages/general/simple_guide.rst
+   pages/general/optimizers_320.rst
+   pages/general/cec2020.rst
+   pages/general/continuous_optimizers.rst
    pages/general/advance_guide.rst
    pages/general/video_tutorials.rst
 

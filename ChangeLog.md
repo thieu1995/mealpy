@@ -12,6 +12,170 @@ Different versions of mealpy in terms of passing hyperparameters. So please care
 
 
 
+# Version 3.2.0 (2026-12-31)
+
+MEALPY adds 94 optimizers in five families, bringing the total to 400 across 11 families.
+The class links below open runnable examples. The [README table](README.md#new-in-320)
+also links to the research behind each algorithm.
+
+## New optimizers
+
+### Evolutionary (56)
+
+| Optimizer class | Algorithm |
+| --- | --- |
+| [`AEMNA.OriginalAEMNA`](examples/optimizers/run_aemna_example.py) | Adaptive Estimation of Multivariate Normal Algorithm |
+| [`ASGA.OriginalASGA`](examples/optimizers/run_asga_example.py) | Active Subspace Genetic Algorithm |
+| [`BSPGA.OriginalBSPGA`](examples/optimizers/run_bspga_example.py) | Binary Space Partition Tree Genetic Algorithm |
+| [`CCMAES2009.OriginalCCMAES2009`](examples/optimizers/run_ccmaes2009_example.py) | Cholesky Covariance Matrix Adaptation Evolution Strategy (2009) |
+| [`CCMAES2016.OriginalCCMAES2016`](examples/optimizers/run_ccmaes2016_example.py) | Cholesky Covariance Matrix Adaptation Evolution Strategy (2016) |
+| [`COCMA.OriginalCOCMA`](examples/optimizers/run_cocma_example.py) | Cooperative Coevolutionary Covariance Matrix Adaptation |
+| [`CoDE.OriginalCoDE`](examples/optimizers/run_code_example.py) | Composite Differential Evolution |
+| [`COEA.OriginalCOEA`](examples/optimizers/run_coea_example.py) | Cooperative Coevolutionary Algorithm |
+| [`COSYNE.OriginalCOSYNE`](examples/optimizers/run_cosyne_example.py) | Cooperative Synapse Neuroevolution |
+| [`CSAES.OriginalCSAES`](examples/optimizers/run_csaes_example.py) | Cumulative Step-Size Adaptation Evolution Strategy |
+| [`DDCMA.OriginalDDCMA`](examples/optimizers/run_ddcma_example.py) | Diagonal Decoding Covariance Matrix Adaptation |
+| [`DSAES.OriginalDSAES`](examples/optimizers/run_dsaes_example.py) | Derandomized Self-Adaptive Evolution Strategy |
+| [`EMNA.OriginalEMNA`](examples/optimizers/run_emna_example.py) | Estimation of Multivariate Normal Algorithm |
+| [`ENES.OriginalENES`](examples/optimizers/run_enes_example.py) | Exact Natural Evolution Strategy |
+| [`EnMODE.OriginalEnMODE`](examples/optimizers/run_enmode_example.py) | Multi-operator Differential Evolution for Constrained Optimization |
+| [`FCMAES.OriginalFCMAES`](examples/optimizers/run_fcmaes_example.py) | Fast Covariance Matrix Adaptation Evolution Strategy |
+| [`FEP.OriginalFEP`](examples/optimizers/run_fep_example.py) | Fast Evolutionary Programming |
+| [`FMAES.OriginalFMAES`](examples/optimizers/run_fmaes_example.py) | Fast Matrix Adaptation Evolution Strategy |
+| [`FROFI.OriginalFROFI`](examples/optimizers/run_frofi_example.py) | Feasibility Rule with Objective Function Information |
+| [`G3PCX.OriginalG3PCX`](examples/optimizers/run_g3pcx_example.py) | Generalized Generation Gap with Parent-Centric Crossover |
+| [`GENITOR.OriginalGENITOR`](examples/optimizers/run_genitor_example.py) | Genitor Steady-State Genetic Algorithm |
+| [`GL25.OriginalGL25`](examples/optimizers/run_gl25_example.py) | Global and Local Real-Coded Genetic Algorithm |
+| [`HCC.OriginalHCC`](examples/optimizers/run_hcc_example.py) | Hierarchical Cooperative Coevolution |
+| [`L2SMEA.OriginalL2SMEA`](examples/optimizers/run_l2smea_example.py) | Linear Subspace Surrogate Modeling Assisted Evolutionary Algorithm |
+| [`LEP.OriginalLEP`](examples/optimizers/run_lep_example.py) | Lévy Evolutionary Programming |
+| [`LMCMA.OriginalLMCMA`](examples/optimizers/run_lmcma_example.py) | Limited-Memory Covariance Matrix Adaptation |
+| [`LMCMAES.OriginalLMCMAES`](examples/optimizers/run_lmcmaes_example.py) | Limited-Memory Covariance Matrix Adaptation Evolution Strategy |
+| [`LMMAES.OriginalLMMAES`](examples/optimizers/run_lmmaes_example.py) | Limited-Memory Matrix Adaptation Evolution Strategy |
+| [`MAES.OriginalMAES`](examples/optimizers/run_maes_example.py) | Matrix Adaptation Evolution Strategy |
+| [`MFEA.OriginalMFEA`](examples/optimizers/run_mfea_example.py) | Multifactorial Evolutionary Algorithm |
+| [`MFEA.OriginalMFEAII`](examples/optimizers/run_mfeaii_example.py) | Multifactorial Evolutionary Algorithm II |
+| [`MMES.OriginalMMES`](examples/optimizers/run_mmes_example.py) | Mixture Model-based Evolution Strategy |
+| [`ONES.OriginalONES`](examples/optimizers/run_ones_example.py) | Original Natural Evolution Strategy |
+| [`OPOA2010.OriginalOPOA2010`](examples/optimizers/run_opoa2010_example.py) | Active (1+1) Covariance Matrix Adaptation Evolution Strategy (2010) |
+| [`OPOA2015.OriginalOPOA2015`](examples/optimizers/run_opoa2015_example.py) | Active (1+1) Covariance Matrix Adaptation Evolution Strategy (2015) |
+| [`OPOC2006.OriginalOPOC2006`](examples/optimizers/run_opoc2006_example.py) | (1+1) Cholesky Covariance Matrix Adaptation Evolution Strategy (2006) |
+| [`OPOC2009.OriginalOPOC2009`](examples/optimizers/run_opoc2009_example.py) | (1+1) Cholesky Covariance Matrix Adaptation Evolution Strategy (2009) |
+| [`R1ES.OriginalR1ES`](examples/optimizers/run_r1es_example.py) | Rank-One Evolution Strategy |
+| [`R1NES.OriginalR1NES`](examples/optimizers/run_r1nes_example.py) | Rank-One Natural Evolution Strategies |
+| [`REMNA.OriginalREMNA`](examples/optimizers/run_remna_example.py) | Reweighted Estimation of Multivariate Normal Algorithm |
+| [`RES.OriginalRES`](examples/optimizers/run_res_example.py) | Rechenberg (1+1) Evolution Strategy |
+| [`RMES.OriginalRMES`](examples/optimizers/run_rmes_example.py) | Rank-M Evolution Strategy |
+| [`RPEDA.OriginalRPEDA`](examples/optimizers/run_rpeda_example.py) | Random Projection Estimation of Distribution Algorithm |
+| [`SACCEAMII.OriginalSACCEAMII`](examples/optimizers/run_sacceamii_example.py) | Surrogate-Assisted Cooperative Co-Evolutionary Algorithm of Minamo II |
+| [`SADESammon.OriginalSADESammon`](examples/optimizers/run_sadesammon_example.py) | Sammon Mapping Assisted Differential Evolution |
+| [`SAES.OriginalSAES`](examples/optimizers/run_saes_example.py) | Self-Adaptive Evolution Strategy |
+| [`SAMAES.OriginalSAMAES`](examples/optimizers/run_samaes_example.py) | Self-Adaptive Matrix Adaptation Evolution Strategy |
+| [`SEPCMAES.OriginalSEPCMAES`](examples/optimizers/run_sepcmaes_example.py) | Separable Covariance Matrix Adaptation Evolution Strategy |
+| [`SGES.OriginalSGES`](examples/optimizers/run_sges_example.py) | Search Gradient-based Evolution Strategy |
+| [`SNES.OriginalSNES`](examples/optimizers/run_snes_example.py) | Separable Natural Evolution Strategies |
+| [`SSAES.OriginalSSAES`](examples/optimizers/run_ssaes_example.py) | Schwefel Self-Adaptive Evolution Strategy |
+| [`TDE.OriginalTDE`](examples/optimizers/run_tde_example.py) | Trigonometric Differential Evolution |
+| [`UMDA.OriginalUMDA`](examples/optimizers/run_umda_example.py) | Univariate Marginal Distribution Algorithm |
+| [`VDCMA.OriginalVDCMA`](examples/optimizers/run_vdcma_example.py) | Vector-Diagonal Covariance Matrix Adaptation |
+| [`VKDCMA.OriginalVKDCMA`](examples/optimizers/run_vkdcma_example.py) | Adaptive Low-Rank Projection Covariance Matrix Adaptation |
+| [`XNES.OriginalXNES`](examples/optimizers/run_xnes_example.py) | Exponential Natural Evolution Strategies |
+
+### Mathematics (22)
+
+| Optimizer class | Algorithm |
+| --- | --- |
+| [`Adam.OriginalAdam`](examples/optimizers/run_adam_example.py) | Adaptive Moment Estimation |
+| [`ARHC.OriginalARHC`](examples/optimizers/run_arhc_example.py) | Annealed Random Hill Climber |
+| [`BernoulliSmoothing.OriginalBernoulliSmoothing`](examples/optimizers/run_bernoullismoothing_example.py) | Bernoulli Smoothing |
+| [`BFGS.OriginalBFGS`](examples/optimizers/run_bfgs_example.py) | Broyden-Fletcher-Goldfarb-Shanno |
+| [`CoordinateSearch.OriginalCoordinateSearch`](examples/optimizers/run_coordinatesearch_example.py) | Coordinate Search |
+| [`DCEM.OriginalDCEM`](examples/optimizers/run_dcem_example.py) | Differentiable Cross-Entropy Method |
+| [`DSCEM.OriginalDSCEM`](examples/optimizers/run_dscem_example.py) | Dynamic Smoothing Cross-Entropy Method |
+| [`EfficientGO.OriginalEfficientGO`](examples/optimizers/run_efficientgo_example.py) | Efficient Global Optimization |
+| [`FRCG.OriginalFRCG`](examples/optimizers/run_frcg_example.py) | Fletcher-Reeves Conjugate Gradient |
+| [`GaussianSmoothing.OriginalGaussianSmoothing`](examples/optimizers/run_gaussiansmoothing_example.py) | Gaussian Smoothing |
+| [`GeneralizedPS.OriginalGeneralizedPS`](examples/optimizers/run_generalizedps_example.py) | Generalized Pattern Search |
+| [`HookeJeeves.OriginalHookeJeeves`](examples/optimizers/run_hookejeeves_example.py) | Hooke-Jeeves Pattern Search |
+| [`LaMCTS.OriginalLaMCTS`](examples/optimizers/run_lamcts_example.py) | Latent Action Monte Carlo Tree Search |
+| [`MRAS.OriginalMRAS`](examples/optimizers/run_mras_example.py) | Model Reference Adaptive Search |
+| [`NelderMead.OriginalNelderMead`](examples/optimizers/run_neldermead_example.py) | Nelder-Mead Simplex Method |
+| [`Powell.OriginalPowell`](examples/optimizers/run_powell_example.py) | Powell Direction Set Method |
+| [`PRS.OriginalPRS`](examples/optimizers/run_prs_example.py) | Pure Random Search |
+| [`RHC.OriginalRHC`](examples/optimizers/run_rhc_example.py) | Random Hill Climber |
+| [`RMSProp.OriginalRMSProp`](examples/optimizers/run_rmsprop_example.py) | Root Mean Square Propagation |
+| [`SD.OriginalSD`](examples/optimizers/run_sd_example.py) | Steepest Descent |
+| [`SQP.OriginalSQP`](examples/optimizers/run_sqp_example.py) | Sequential Quadratic Programming |
+| [`SRS.OriginalSRS`](examples/optimizers/run_srs_example.py) | Simple Random Search |
+
+### Physics (3)
+
+| Optimizer class | Algorithm |
+| --- | --- |
+| [`CoranaSA.OriginalCoranaSA`](examples/optimizers/run_coranasa_example.py) | Corana Simulated Annealing |
+| [`ESA.OriginalESA`](examples/optimizers/run_esa_example.py) | Enhanced Simulated Annealing |
+| [`NSA.OriginalNSA`](examples/optimizers/run_nsa_example.py) | Noisy Simulated Annealing |
+
+### SOTA (4)
+
+| Optimizer class | Algorithm |
+| --- | --- |
+| [`AGSK.OriginalAGSK`](examples/optimizers/run_agsk_example.py) | Adaptive Gaining-Sharing Knowledge |
+| [`COLSHADE.OriginalCOLSHADE`](examples/optimizers/run_colshade_example.py) | Constrained Success-History Adaptive Differential Evolution with Linear Population Size Reduction with Adaptive Lévy Flights |
+| [`EsCMAgES.OriginalEsCMAgES`](examples/optimizers/run_escmages_example.py) | Epsilon-Constrained Separable Covariance Matrix Adaptation Evolution Strategy with Gradient Repair |
+| [`J2020.OriginalJ2020`](examples/optimizers/run_j2020_example.py) | Self-Adaptive Differential Evolution with Crowding (j2020) |
+
+### Swarm (9)
+
+| Optimizer class | Algorithm |
+| --- | --- |
+| [`ACO.OriginalACO`](examples/optimizers/run_aco_example.py) | Ant Colony Optimization |
+| [`CCPSO2.OriginalCCPSO2`](examples/optimizers/run_ccpso2_example.py) | Cooperatively Coevolving Particle Swarm Optimizer 2 |
+| [`CPSO.OriginalCPSO`](examples/optimizers/run_cpso_example.py) | Cooperative Particle Swarm Optimization |
+| [`GPSO.OriginalGPSO`](examples/optimizers/run_gpso_example.py) | Gradient-based Particle Swarm Optimization |
+| [`IPSO.OriginalIPSO`](examples/optimizers/run_ipso_example.py) | Incremental Particle Swarm Optimization |
+| [`OFA.OriginalOFA`](examples/optimizers/run_ofa_example.py) | Optimal Foraging Algorithm |
+| [`SACOSO.OriginalSACOSO`](examples/optimizers/run_sacoso_example.py) | Surrogate-Assisted Cooperative Swarm Optimization |
+| [`SAMSO.OriginalSAMSO`](examples/optimizers/run_samso_example.py) | Surrogate-Assisted Multiswarm Optimization |
+| [`SPSOL.OriginalSPSOL`](examples/optimizers/run_spsol_example.py) | Local Ring Particle Swarm Optimization |
+
+## Interfaces
+
++ All five new CEC 2020 optimizers support partial generations under a `max_fe` budget.
+  COLSHADE, EnMODE and EsCMAgES accept signed equalities via `equality_constraints(x)` alongside
+  `constraints(x)` for inequalities. They keep the objective and the final violation separate.
++ The new MFEA optimizers accept a list of problems and return a list of best agents in task order.
+  The existing `Multitask` experiment runner is unchanged.
++ FROFI and SQP accept `constraints(x)` with feasible residuals at or below zero. The returned agent exposes
+  `residuals` and `violation` separately from the original objective.
++ Numerical methods and GPSO support `gradient(x)` and count finite-difference objective calls when omitted.
+  SQP also supports `jacobian(x)` for its constraints.
++ The six surrogate-assisted optimizers keep true evaluations in `archive` and honor `max_fe` during infill.
+  No new runtime dependencies are required.
+
+## Bug fixes and compatibility
+
++ `Tuner` selects the highest mean for maximization and the lowest mean for minimization.
+  A smaller standard deviation breaks ties in either direction.
++ `FloatVar` and `IntegerVar` reject empty, reversed and non-finite numeric bounds at construction.
+  Fixed dimensions with equal lower and upper bounds remain supported.
++ `Problem.encode_solution` checks the encoded width of each variable before combining them.
+  Decoding and correction expect a flat vector with exactly `n_dims` entries.
++ `Agent` equality and hashing now use exact coordinates and shape. Use
+  `np.allclose(a.solution, b.solution)` for approximate comparisons of same-shaped arrays.
+  Duplicate agents copy evaluated targets independently.
++ Population selection ranks NaN scores last for both directions. A valid score can replace
+  an initial NaN. Several optimizers now account for maximization in their update equations.
++ EHO and both BSO variants keep all agents when population size is uneven across groups.
+  ICA keeps the surviving countries during competition. TWO assigns equal weights to tied teams.
++ CSO seeking changes at least one dimension and supports small tournaments. BFO preserves
+  fractional step sizes, EP resets wins each generation, and FA selects from all fireworks.
+  HBO uses one cycle for runs shorter than 25 epochs.
++ IMODE credits the mutation operator that generated each trial and wraps exponential crossover
+  at the last coordinate. ASO handles coincident atoms and RIME handles zero fitness.
++ MA, BFO, OppoTWO, HGSO and COA preserve odd population sizes. BSA updates personal bests
+  after selection. Roulette selection handles infinite penalties and both objective directions.
+
 # Version 3.1.0
 
 MEALPY 3.1.0 expands the optimizer catalog and improves evaluation accuracy, reproducibility, and discrete optimization.

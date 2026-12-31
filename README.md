@@ -7,7 +7,7 @@ alt="MEALPY"/>
 ---
 
 
-[![GitHub release](https://img.shields.io/badge/release-3.1.0-yellow.svg)](https://github.com/thieu1995/mealpy/releases)
+[![GitHub release](https://img.shields.io/badge/release-3.2.0-yellow.svg)](https://github.com/thieu1995/mealpy/releases)
 [![PyPI version](https://badge.fury.io/py/mealpy.svg)](https://badge.fury.io/py/mealpy)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/mealpy.svg)
 [![Downloads](https://static.pepy.tech/badge/mealpy)](https://pepy.tech/project/mealpy)
@@ -28,11 +28,130 @@ population-based metaheuristics (PBMs), which are among the most popular algorit
 For detailed updates in each new version, please refer to the [ChangeLog](/ChangeLog.md) file.
 
 * **Free software:** MIT license
-* **Optimizer classes:** 306 across 11 families
+* **Optimizer classes:** 400 across 11 families
 * **Documentation:** https://mealpy.readthedocs.io/en/latest/
 * **Python versions:** 3.8 and later. CI tests Python 3.8 through 3.15.
 * **Dependencies:** numpy, scipy, pandas, matplotlib, tqdm
 
+
+## New in 3.2.0
+
+MEALPY adds 94 optimizer classes in five families. Select a class below to open its runnable example.
+The reference column links to the research behind each method.
+
+* The [continuous optimization guide](docs/source/pages/general/continuous_optimizers.rst) covers search strategies,
+  sampling distributions, particle swarms and annealing with `FloatVar` bounds.
+* The [numerical and population methods guide](docs/source/pages/general/optimizers_320.rst) covers gradient methods,
+  surrogate models, evolutionary multitasking and discrete search.
+* The [CEC 2020 guide](docs/source/pages/general/cec2020.rst) explains competition results, constraint handling
+  and how to run the [benchmark example](examples/run_cec2020.py).
+
+| Family | Method | Example | Reference |
+| --- | --- | --- | --- |
+| Evolutionary | Adaptive Estimation of Multivariate Normal Algorithm | [`AEMNA.OriginalAEMNA`](examples/optimizers/run_aemna_example.py) | [Larrañaga et al. (2002)](https://link.springer.com/book/10.1007/978-1-4615-1539-5) |
+| Evolutionary | Active Subspace Genetic Algorithm | [`ASGA.OriginalASGA`](examples/optimizers/run_asga_example.py) | [Demo et al. (2021)](https://epubs.siam.org/doi/10.1137/20M1345219) |
+| Evolutionary | Binary Space Partition Tree Genetic Algorithm | [`BSPGA.OriginalBSPGA`](examples/optimizers/run_bspga_example.py) | [Su et al. (2020)](https://doi.org/10.1016/j.ins.2019.10.016) |
+| Evolutionary | Cholesky CMA-ES (2009) | [`CCMAES2009.OriginalCCMAES2009`](examples/optimizers/run_ccmaes2009_example.py) | [Suttorp et al. (2009)](https://link.springer.com/article/10.1007/s10994-009-5102-1) |
+| Evolutionary | Cholesky CMA-ES (2016) | [`CCMAES2016.OriginalCCMAES2016`](examples/optimizers/run_ccmaes2016_example.py) | [Krause et al. (2016)](https://proceedings.neurips.cc/paper/2016/hash/289dff07669d7a23de0ef88d2f7129e7-Abstract.html) |
+| Evolutionary | Cooperative Coevolutionary Covariance Matrix Adaptation | [`COCMA.OriginalCOCMA`](examples/optimizers/run_cocma_example.py) | [Mei et al. (2016)](https://dl.acm.org/doi/10.1145/2791291) |
+| Evolutionary | Composite Differential Evolution | [`CoDE.OriginalCoDE`](examples/optimizers/run_code_example.py) | [Wang et al. (2011)](https://doi.org/10.1109/TEVC.2010.2087271) |
+| Evolutionary | Cooperative Coevolutionary Algorithm | [`COEA.OriginalCOEA`](examples/optimizers/run_coea_example.py) | [Potter and De Jong (2000)](https://direct.mit.edu/evco/article/8/1/1/859/Cooperative-Coevolution-An-Architecture-for) |
+| Evolutionary | Cooperative Synapse Neuroevolution | [`COSYNE.OriginalCOSYNE`](examples/optimizers/run_cosyne_example.py) | [Gomez et al. (2008)](https://jmlr.org/papers/v9/gomez08a.html) |
+| Evolutionary | Cumulative Step-Size Adaptation Evolution Strategy | [`CSAES.OriginalCSAES`](examples/optimizers/run_csaes_example.py) | [Ostermeier et al. (1994)](http://link.springer.com/chapter/10.1007/3-540-58484-6_263) |
+| Evolutionary | Diagonal Decoding Covariance Matrix Adaptation | [`DDCMA.OriginalDDCMA`](examples/optimizers/run_ddcma_example.py) | [Akimoto and Hansen (2020)](https://direct.mit.edu/evco/article/28/3/405/94999/Diagonal-Acceleration-for-Covariance-Matrix) |
+| Evolutionary | Derandomized Self-Adaptive Evolution Strategy | [`DSAES.OriginalDSAES`](examples/optimizers/run_dsaes_example.py) | [Ostermeier et al. (1994)](https://direct.mit.edu/evco/article-abstract/2/4/369/1407/A-Derandomized-Approach-to-Self-Adaptation-of) |
+| Evolutionary | Estimation of Multivariate Normal Algorithm | [`EMNA.OriginalEMNA`](examples/optimizers/run_emna_example.py) | [Larrañaga et al. (2002)](https://link.springer.com/book/10.1007/978-1-4615-1539-5) |
+| Evolutionary | Exact Natural Evolution Strategy | [`ENES.OriginalENES`](examples/optimizers/run_enes_example.py) | [Sun et al. (2009)](https://doi.org/10.1145/1553374.1553522) |
+| Evolutionary | Multi-operator Differential Evolution for Constrained Optimization | [`EnMODE.OriginalEnMODE`](examples/optimizers/run_enmode_example.py) | [Sallam et al. (2020)](https://doi.org/10.1109/CEC48606.2020.9185722) |
+| Evolutionary | Fast Covariance Matrix Adaptation Evolution Strategy | [`FCMAES.OriginalFCMAES`](examples/optimizers/run_fcmaes_example.py) | [Li et al. (2020)](https://ieeexplore.ieee.org/abstract/document/8533604) |
+| Evolutionary | Fast Evolutionary Programming | [`FEP.OriginalFEP`](examples/optimizers/run_fep_example.py) | [Yao, Liu and Lin (1999)](https://doi.org/10.1109/4235.771163) |
+| Evolutionary | Fast Matrix Adaptation Evolution Strategy | [`FMAES.OriginalFMAES`](examples/optimizers/run_fmaes_example.py) | [Beyer et al. (2020)](https://dl.acm.org/doi/abs/10.1145/3377929.3389870) |
+| Evolutionary | Feasibility Rule with Objective Function Information | [`FROFI.OriginalFROFI`](examples/optimizers/run_frofi_example.py) | [Wang et al. (2016)](https://doi.org/10.1109/TCYB.2015.2493239) |
+| Evolutionary | Generalized Generation Gap with Parent-Centric Crossover | [`G3PCX.OriginalG3PCX`](examples/optimizers/run_g3pcx_example.py) | [Deb et al. (2002)](https://direct.mit.edu/evco/article-abstract/10/4/371/1136/A-Computationally-Efficient-Evolutionary-Algorithm) |
+| Evolutionary | Genitor Steady-State Genetic Algorithm | [`GENITOR.OriginalGENITOR`](examples/optimizers/run_genitor_example.py) | [Whitley (1989)](https://dl.acm.org/doi/10.5555/93126.93169) |
+| Evolutionary | Global and Local Real-Coded Genetic Algorithm | [`GL25.OriginalGL25`](examples/optimizers/run_gl25_example.py) | [García-Martínez et al. (2008)](https://www.sciencedirect.com/science/article/abs/pii/S0377221706006308) |
+| Evolutionary | Hierarchical Cooperative Coevolution | [`HCC.OriginalHCC`](examples/optimizers/run_hcc_example.py) | [Mei et al. (2016)](https://dl.acm.org/doi/10.1145/2791291) |
+| Evolutionary | Linear Subspace Surrogate Modeling Assisted Evolutionary Algorithm | [`L2SMEA.OriginalL2SMEA`](examples/optimizers/run_l2smea_example.py) | [Si et al. (2025)](https://doi.org/10.1109/TEVC.2023.3319640) |
+| Evolutionary | Lévy Evolutionary Programming | [`LEP.OriginalLEP`](examples/optimizers/run_lep_example.py) | [Lee et al. (2004)](https://ieeexplore.ieee.org/document/1266370) |
+| Evolutionary | Limited-Memory Covariance Matrix Adaptation | [`LMCMA.OriginalLMCMA`](examples/optimizers/run_lmcma_example.py) | [Loshchilov (2017)](https://direct.mit.edu/evco/article-abstract/25/1/143/1041/LM-CMA-An-Alternative-to-L-BFGS-for-Large-Scale) |
+| Evolutionary | Limited-Memory Covariance Matrix Adaptation Evolution Strategy | [`LMCMAES.OriginalLMCMAES`](examples/optimizers/run_lmcmaes_example.py) | [Loshchilov (2014)](https://dl.acm.org/doi/abs/10.1145/2576768.2598294) |
+| Evolutionary | Limited-Memory Matrix Adaptation Evolution Strategy | [`LMMAES.OriginalLMMAES`](examples/optimizers/run_lmmaes_example.py) | [Loshchilov et al. (2019)](https://ieeexplore.ieee.org/abstract/document/8410043) |
+| Evolutionary | Matrix Adaptation Evolution Strategy | [`MAES.OriginalMAES`](examples/optimizers/run_maes_example.py) | [Beyer and Sendhoff (2017)](https://ieeexplore.ieee.org/document/7875115) |
+| Evolutionary | Multifactorial Evolutionary Algorithm | [`MFEA.OriginalMFEA`](examples/optimizers/run_mfea_example.py) | [Gupta, Ong and Feng (2016)](https://doi.org/10.1109/TEVC.2015.2458037) |
+| Evolutionary | Multifactorial Evolutionary Algorithm II | [`MFEA.OriginalMFEAII`](examples/optimizers/run_mfeaii_example.py) | [Bali et al. (2020)](https://doi.org/10.1109/TEVC.2019.2906927) |
+| Evolutionary | Mixture Model-based Evolution Strategy | [`MMES.OriginalMMES`](examples/optimizers/run_mmes_example.py) | [He et al. (2021)](https://ieeexplore.ieee.org/abstract/document/9244595) |
+| Evolutionary | Original Natural Evolution Strategy | [`ONES.OriginalONES`](examples/optimizers/run_ones_example.py) | [Wierstra et al. (2008)](https://ieeexplore.ieee.org/document/4631255) |
+| Evolutionary | Active (1+1) CMA-ES (2010) | [`OPOA2010.OriginalOPOA2010`](examples/optimizers/run_opoa2010_example.py) | [Arnold et al. (2010)](https://dl.acm.org/doi/abs/10.1145/1830483.1830556) |
+| Evolutionary | Active (1+1) CMA-ES (2015) | [`OPOA2015.OriginalOPOA2015`](examples/optimizers/run_opoa2015_example.py) | [Krause et al. (2015)](https://dl.acm.org/doi/abs/10.1145/2725494.2725496) |
+| Evolutionary | (1+1) Cholesky CMA-ES (2006) | [`OPOC2006.OriginalOPOC2006`](examples/optimizers/run_opoc2006_example.py) | [Igel et al. (2006)](https://dl.acm.org/doi/abs/10.1145/1143997.1144082) |
+| Evolutionary | (1+1) Cholesky CMA-ES (2009) | [`OPOC2009.OriginalOPOC2009`](examples/optimizers/run_opoc2009_example.py) | [Suttorp et al. (2009)](https://link.springer.com/article/10.1007/s10994-009-5102-1) |
+| Evolutionary | Rank-One Evolution Strategy | [`R1ES.OriginalR1ES`](examples/optimizers/run_r1es_example.py) | [Li and Zhang (2018)](https://ieeexplore.ieee.org/abstract/document/8080257) |
+| Evolutionary | Rank-One Natural Evolution Strategies | [`R1NES.OriginalR1NES`](examples/optimizers/run_r1nes_example.py) | [Sun et al. (2011)](https://arxiv.org/abs/1106.1998) |
+| Evolutionary | Reweighted Estimation of Multivariate Normal Algorithm | [`REMNA.OriginalREMNA`](examples/optimizers/run_remna_example.py) | [Teytaud et al. (2009)](https://doi.org/10.1145/1569901.1569964) |
+| Evolutionary | Rechenberg (1+1) Evolution Strategy | [`RES.OriginalRES`](examples/optimizers/run_res_example.py) | [Rechenberg (see Auger et al., 2022) (1973)](https://dl.acm.org/doi/10.1145/3511282.3511283) |
+| Evolutionary | Rank-M Evolution Strategy | [`RMES.OriginalRMES`](examples/optimizers/run_rmes_example.py) | [Li and Zhang (2018)](https://ieeexplore.ieee.org/abstract/document/8080257) |
+| Evolutionary | Random Projection Estimation of Distribution Algorithm | [`RPEDA.OriginalRPEDA`](examples/optimizers/run_rpeda_example.py) | [Kabán et al. (2016)](https://direct.mit.edu/evco/article-abstract/24/2/255/1016/Toward-Large-Scale-Continuous-EDA-A-Random-Matrix) |
+| Evolutionary | Surrogate-Assisted Cooperative Co-Evolutionary Algorithm of Minamo II | [`SACCEAMII.OriginalSACCEAMII`](examples/optimizers/run_sacceamii_example.py) | [Blanchard, Beauthier and Carletti (2019)](https://doi.org/10.1109/CEC.2019.8790114) |
+| Evolutionary | Sammon Mapping Assisted Differential Evolution | [`SADESammon.OriginalSADESammon`](examples/optimizers/run_sadesammon_example.py) | [Chen et al. (2020)](https://doi.org/10.1016/j.petrol.2019.106633) |
+| Evolutionary | Self-Adaptive Evolution Strategy | [`SAES.OriginalSAES`](examples/optimizers/run_saes_example.py) | [Beyer and Schwefel (2002)](https://doi.org/10.1023/A:1015059928466) |
+| Evolutionary | Self-Adaptive Matrix Adaptation Evolution Strategy | [`SAMAES.OriginalSAMAES`](examples/optimizers/run_samaes_example.py) | [Beyer (2020)](https://dl.acm.org/doi/abs/10.1145/3377929.3389870) |
+| Evolutionary | Separable CMA-ES | [`SEPCMAES.OriginalSEPCMAES`](examples/optimizers/run_sepcmaes_example.py) | [Ros et al. (2008)](https://link.springer.com/chapter/10.1007/978-3-540-87700-4_30) |
+| Evolutionary | Search Gradient-based Evolution Strategy | [`SGES.OriginalSGES`](examples/optimizers/run_sges_example.py) | [Wierstra et al. (2014)](https://jmlr.org/papers/v15/wierstra14a.html) |
+| Evolutionary | Separable Natural Evolution Strategies | [`SNES.OriginalSNES`](examples/optimizers/run_snes_example.py) | [Schaul et al. (2011)](https://doi.org/10.1145/2001576.2001692) |
+| Evolutionary | Schwefel Self-Adaptive Evolution Strategy | [`SSAES.OriginalSSAES`](examples/optimizers/run_ssaes_example.py) | [Schwefel (1988)](https://link.springer.com/chapter/10.1007/978-3-642-73953-8_8) |
+| Evolutionary | Trigonometric Differential Evolution | [`TDE.OriginalTDE`](examples/optimizers/run_tde_example.py) | [Fan et al. (2003)](https://link.springer.com/article/10.1023/A:1024653025686) |
+| Evolutionary | Univariate Marginal Distribution Algorithm | [`UMDA.OriginalUMDA`](examples/optimizers/run_umda_example.py) | [Mühlenbein et al. (2002)](https://www.sciencedirect.com/science/article/pii/S0304397502000981) |
+| Evolutionary | Vector-Diagonal Covariance Matrix Adaptation | [`VDCMA.OriginalVDCMA`](examples/optimizers/run_vdcma_example.py) | [Akimoto et al. (2014)](https://dl.acm.org/doi/abs/10.1145/2576768.2598258) |
+| Evolutionary | Adaptive Low-Rank Projection Covariance Matrix Adaptation | [`VKDCMA.OriginalVKDCMA`](examples/optimizers/run_vkdcma_example.py) | [Akimoto and Hansen (2016)](https://link.springer.com/chapter/10.1007/978-3-319-45823-6_1) |
+| Evolutionary | Exponential Natural Evolution Strategies | [`XNES.OriginalXNES`](examples/optimizers/run_xnes_example.py) | [Glasmachers et al. (2010)](https://doi.org/10.1145/1830483.1830557) |
+| Mathematics | Adaptive Moment Estimation | [`Adam.OriginalAdam`](examples/optimizers/run_adam_example.py) | [Kingma and Ba (2014)](https://arxiv.org/abs/1412.6980) |
+| Mathematics | Annealed Random Hill Climber | [`ARHC.OriginalARHC`](examples/optimizers/run_arhc_example.py) | [Russell and Norvig (2021)](https://aima.cs.berkeley.edu/) |
+| Mathematics | Bernoulli Smoothing | [`BernoulliSmoothing.OriginalBernoulliSmoothing`](examples/optimizers/run_bernoullismoothing_example.py) | [Gao et al. (2022)](https://proceedings.mlr.press/v162/gao22f.html) |
+| Mathematics | Broyden-Fletcher-Goldfarb-Shanno | [`BFGS.OriginalBFGS`](examples/optimizers/run_bfgs_example.py) | [Shanno (1970)](https://doi.org/10.1090/S0025-5718-1970-0274029-X) |
+| Mathematics | Coordinate Search | [`CoordinateSearch.OriginalCoordinateSearch`](examples/optimizers/run_coordinatesearch_example.py) | [Fermi and Metropolis (1952)](https://www.osti.gov/servlets/purl/4377177) |
+| Mathematics | Differentiable Cross-Entropy Method | [`DCEM.OriginalDCEM`](examples/optimizers/run_dcem_example.py) | [Amos et al. (2020)](http://proceedings.mlr.press/v119/amos20a.html) |
+| Mathematics | Dynamic Smoothing Cross-Entropy Method | [`DSCEM.OriginalDSCEM`](examples/optimizers/run_dscem_example.py) | [Kroese et al. (2006)](https://link.springer.com/article/10.1007/s11009-006-9753-0) |
+| Mathematics | Efficient Global Optimization | [`EfficientGO.OriginalEfficientGO`](examples/optimizers/run_efficientgo_example.py) | [Jones, Schonlau and Welch (1998)](https://doi.org/10.1023/A:1008306431147) |
+| Mathematics | Fletcher-Reeves Conjugate Gradient | [`FRCG.OriginalFRCG`](examples/optimizers/run_frcg_example.py) | [Fletcher and Reeves (1964)](https://doi.org/10.1093/comjnl/7.2.149) |
+| Mathematics | Gaussian Smoothing | [`GaussianSmoothing.OriginalGaussianSmoothing`](examples/optimizers/run_gaussiansmoothing_example.py) | [Gao et al. (2022)](https://proceedings.mlr.press/v162/gao22f.html) |
+| Mathematics | Generalized Pattern Search | [`GeneralizedPS.OriginalGeneralizedPS`](examples/optimizers/run_generalizedps_example.py) | [Torczon (1997)](https://doi.org/10.1137/S1052623493250780) |
+| Mathematics | Hooke-Jeeves Pattern Search | [`HookeJeeves.OriginalHookeJeeves`](examples/optimizers/run_hookejeeves_example.py) | [Hooke and Jeeves (1961)](https://doi.org/10.1145/321062.321069) |
+| Mathematics | Latent Action Monte Carlo Tree Search | [`LaMCTS.OriginalLaMCTS`](examples/optimizers/run_lamcts_example.py) | [Wang et al. (2020)](https://arxiv.org/abs/2007.00708) |
+| Mathematics | Model Reference Adaptive Search | [`MRAS.OriginalMRAS`](examples/optimizers/run_mras_example.py) | [Hu et al. (2007)](https://pubsonline.informs.org/doi/abs/10.1287/opre.1060.0367) |
+| Mathematics | Nelder-Mead Simplex Method | [`NelderMead.OriginalNelderMead`](examples/optimizers/run_neldermead_example.py) | [Nelder and Mead (1965)](https://doi.org/10.1093/comjnl/7.4.308) |
+| Mathematics | Powell Direction Set Method | [`Powell.OriginalPowell`](examples/optimizers/run_powell_example.py) | [Powell (1964)](https://doi.org/10.1093/comjnl/7.2.155) |
+| Mathematics | Pure Random Search | [`PRS.OriginalPRS`](examples/optimizers/run_prs_example.py) | [Bergstra and Bengio (2012)](https://jmlr.org/papers/v13/bergstra12a.html) |
+| Mathematics | Random Hill Climber | [`RHC.OriginalRHC`](examples/optimizers/run_rhc_example.py) | [Russell and Norvig (2021)](https://aima.cs.berkeley.edu/) |
+| Mathematics | Root Mean Square Propagation | [`RMSProp.OriginalRMSProp`](examples/optimizers/run_rmsprop_example.py) | Tieleman and Hinton (2012) |
+| Mathematics | Steepest Descent | [`SD.OriginalSD`](examples/optimizers/run_sd_example.py) | [Cauchy (1847)](https://cs.uwaterloo.ca/~y328yu/classics/cauchy-en.pdf) |
+| Mathematics | Sequential Quadratic Programming | [`SQP.OriginalSQP`](examples/optimizers/run_sqp_example.py) | [Powell (1978)](https://doi.org/10.1007/BFb0067703) |
+| Mathematics | Simple Random Search | [`SRS.OriginalSRS`](examples/optimizers/run_srs_example.py) | [Rosenstein et al. (2002)](https://ieeexplore.ieee.org/abstract/document/1013595) |
+| Physics | Corana Simulated Annealing | [`CoranaSA.OriginalCoranaSA`](examples/optimizers/run_coranasa_example.py) | [Corana et al. (1987)](https://dl.acm.org/doi/abs/10.1145/29380.29864) |
+| Physics | Enhanced Simulated Annealing | [`ESA.OriginalESA`](examples/optimizers/run_esa_example.py) | [Siarry et al. (1997)](https://dl.acm.org/doi/abs/10.1145/264029.264043) |
+| Physics | Noisy Simulated Annealing | [`NSA.OriginalNSA`](examples/optimizers/run_nsa_example.py) | [Bouttier et al. (2019)](https://www.jmlr.org/papers/v20/16-588.html) |
+| SOTA | Adaptive Gaining-Sharing Knowledge | [`AGSK.OriginalAGSK`](examples/optimizers/run_agsk_example.py) | [Mohamed et al. (2020)](https://doi.org/10.1109/CEC48606.2020.9185901) |
+| SOTA | Constrained L-SHADE with Adaptive Lévy Flights | [`COLSHADE.OriginalCOLSHADE`](examples/optimizers/run_colshade_example.py) | [Gurrola-Ramos et al. (2020)](https://doi.org/10.1109/CEC48606.2020.9185583) |
+| SOTA | Epsilon-Constrained Separable CMA-ES with Gradient Repair | [`EsCMAgES.OriginalEsCMAgES`](examples/optimizers/run_escmages_example.py) | [Kumar et al. (2020)](https://doi.org/10.1145/3377929.3398185) |
+| SOTA | Self-Adaptive Differential Evolution with Crowding (j2020) | [`J2020.OriginalJ2020`](examples/optimizers/run_j2020_example.py) | [Brest et al. (2020)](https://doi.org/10.1109/CEC48606.2020.9185551) |
+| Swarm | Ant Colony Optimization | [`ACO.OriginalACO`](examples/optimizers/run_aco_example.py) | [Dorigo and Di Caro (1999)](https://doi.org/10.1109/CEC.1999.782657) |
+| Swarm | Cooperatively Coevolving Particle Swarm Optimizer 2 | [`CCPSO2.OriginalCCPSO2`](examples/optimizers/run_ccpso2_example.py) | [Li et al. (2012)](https://ieeexplore.ieee.org/document/5910380/) |
+| Swarm | Cooperative Particle Swarm Optimization | [`CPSO.OriginalCPSO`](examples/optimizers/run_cpso_example.py) | [Van den Bergh et al. (2004)](https://ieeexplore.ieee.org/document/1304845) |
+| Swarm | Gradient-based Particle Swarm Optimization | [`GPSO.OriginalGPSO`](examples/optimizers/run_gpso_example.py) | [Noel (2012)](https://doi.org/10.1016/j.asoc.2011.08.037) |
+| Swarm | Incremental Particle Swarm Optimization | [`IPSO.OriginalIPSO`](examples/optimizers/run_ipso_example.py) | [De Oca et al. (2011)](https://ieeexplore.ieee.org/document/5582312) |
+| Swarm | Optimal Foraging Algorithm | [`OFA.OriginalOFA`](examples/optimizers/run_ofa_example.py) | [Zhu and Zhang (2017)](https://doi.org/10.1016/j.asoc.2016.11.047) |
+| Swarm | Surrogate-Assisted Cooperative Swarm Optimization | [`SACOSO.OriginalSACOSO`](examples/optimizers/run_sacoso_example.py) | [Sun et al. (2017)](https://doi.org/10.1109/TEVC.2017.2675628) |
+| Swarm | Surrogate-Assisted Multiswarm Optimization | [`SAMSO.OriginalSAMSO`](examples/optimizers/run_samso_example.py) | [Li et al. (2021)](https://doi.org/10.1109/TCYB.2020.2967553) |
+| Swarm | Local Ring Particle Swarm Optimization | [`SPSOL.OriginalSPSOL`](examples/optimizers/run_spsol_example.py) | [Blackwell et al. (2018)](https://ieeexplore.ieee.org/abstract/document/8531770) |
+
+### Choosing a problem interface
+
+* `ACO` uses a single `PermutationVar` and `BSPGA` uses `BinaryVar`. The two MFEA variants accept a list of
+  problems and return one best agent per task.
+* Pass `constraints(x)` with nonpositive residuals to `FROFI` or `SQP`. `COLSHADE`, `EnMODE` and `EsCMAgES`
+  accept both `constraints(x)` and `equality_constraints(x)`. Inspect `best.target.fitness` and `best.violation`
+  separately.
+* For a fixed evaluation budget, pass `termination={"max_fe": 50000}` to `solve`.
+* `EfficientGO` is the Kriging optimizer. The existing `EGO` module provides the Eel and Grouper Optimizer.
 
 ## 📌 Goals
 
@@ -94,16 +213,16 @@ Please include these citations if you plan to use this library:
 $ pip install mealpy --upgrade
 ```
 
-* Install the alpha/beta version from PyPi
+* Install this release from PyPI
 ```bash
-$ pip install mealpy==2.5.4a6
+$ pip install mealpy==3.2.0
 ```
 
-* Install the pre-release version directly from the source code:
+* Install from a local checkout:
 ```bash
 $ git clone https://github.com/thieu1995/mealpy.git
 $ cd mealpy
-$ python setup.py install
+$ python -m pip install .
 ```
 
 * In case, you want to install the development version from Github:
@@ -118,8 +237,8 @@ $ python
 >>> import mealpy
 >>> mealpy.__version__
 
->>> print(mealpy.get_all_optimizers())
->>> model = mealpy.get_optimizer_by_name("OriginalWOA")(epoch=100, pop_size=50)
+>>> optimizers = mealpy.get_all_optimizers(verbose=False)
+>>> model = mealpy.get_optimizer_by_class("OriginalWOA")(epoch=100, pop_size=50)
 ```
 
 </details>

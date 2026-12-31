@@ -1,0 +1,1 @@
+"""Tests of competition optimizers."""

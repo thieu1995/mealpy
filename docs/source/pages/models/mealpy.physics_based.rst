@@ -192,3 +192,27 @@ mealpy.physics\_based.WDO module
    :members:
    :show-inheritance:
    :undoc-members:
+
+mealpy.physics\_based.CoranaSA module
+-------------------------------------
+
+.. automodule:: mealpy.physics_based.CoranaSA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.physics\_based.ESA module
+--------------------------------
+
+.. automodule:: mealpy.physics_based.ESA
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+mealpy.physics\_based.NSA module
+--------------------------------
+
+.. automodule:: mealpy.physics_based.NSA
+   :members:
+   :show-inheritance:
+   :undoc-members:

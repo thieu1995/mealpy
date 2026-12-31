@@ -115,6 +115,7 @@ class OriginalHO(Optimizer):
             # Eq. (3): male hippopotamus position.
             y1 = self.generator.random()
             pos_male = (current + y1 * (dominant - i1 * current))
+            pos_male = self.correct_solution(pos_male)
             agent_male = self.generate_agent(pos_male)
             # Eq. (8): greedy update.
             if self.compare_target(agent_male.target, self.pop[idx].target, self.problem.minmax):

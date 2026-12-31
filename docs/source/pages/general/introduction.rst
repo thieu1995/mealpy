@@ -12,7 +12,7 @@ Introduction
     **Current Project Status**
 
     * **Documentation version:** |release|
-    * **Optimizer classes:** 306 across 11 families. See the :ref:`generated classification table <optimizer-classification>` for the full list and metadata.
+    * **Optimizer classes:** 400 across 11 families. See the :ref:`generated classification table <optimizer-classification>` for the full list and metadata.
 
     *Check out all historical updates on the* `PyPI Releases Page <https://pypi.org/project/mealpy/#history>`_.
 

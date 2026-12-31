@@ -135,10 +135,9 @@ class OriginalIMODE(Optimizer):
             r3[idx] = x3
         return r1, r2, r3, combined_pop
 
-    def _mutation(self, f: np.ndarray) -> np.ndarray:
+    def _mutation(self, f: np.ndarray, operators) -> np.ndarray:
         """Apply mutation operators"""
-        # Select operators for each individual
-        op1_mask, op2_mask, op3_mask = self._select_operator_indices()
+        op1_mask, op2_mask, op3_mask = operators
         # Generate random indices
         r1, r2, r3, combined_pop = self._generate_random_indices()
         # Initialize mutant vectors
@@ -222,10 +221,14 @@ class OriginalIMODE(Optimizer):
             trial = matrix_pos.copy()
             start_points = self.generator.integers(0, self.problem.n_dims, self.pop_size)
             for idx in range(self.pop_size):
-                jdx = start_points[idx]
-                while self.generator.random() < cr[idx] and jdx < self.problem.n_dims:
+                # Copy at least one component and wrap the contiguous segment at the boundary.
+                start = start_points[idx]
+                trial[idx, start] = mutant[idx, start]
+                for offset in range(1, self.problem.n_dims):
+                    if self.generator.random() >= cr[idx]:
+                        break
+                    jdx = (start + offset) % self.problem.n_dims
                     trial[idx, jdx] = mutant[idx, jdx]
-                    jdx += 1
         return trial
 
     def _update_archive(self, improved_pop = None):
@@ -242,7 +245,7 @@ class OriginalIMODE(Optimizer):
         # Remove duplicates and maintain size limit
         if len(self.archive) > 1:
             ## Remove duplicates based on position
-            self.archive = list(set(self.archive))
+            self.archive = list(dict.fromkeys(self.archive))
 
             ## Randomly remove excess individuals from archive
             if len(self.archive) > self.archive_size:
@@ -266,7 +269,8 @@ class OriginalIMODE(Optimizer):
         cr_values = np.sort(cr_values)
 
         # Mutation
-        matrix_mutant = self._mutation(f_values)
+        operators = self._select_operator_indices()
+        matrix_mutant = self._mutation(f_values, operators)
 
         # Handle boundaries
         matrix_mutant = self._handle_boundaries(matrix_mutant)
@@ -281,16 +285,16 @@ class OriginalIMODE(Optimizer):
         for idx in range(len(matrix_child)):
             pos_new = self.correct_solution(matrix_child[idx])
             agent = self.generate_agent(pos_new)
-            if self.compare_target(agent.target, self.pop[idx].target):
+            if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 improvement_mask[idx] = True
             improvements[idx] = np.abs(self.pop[idx].target.fitness - agent.target.fitness)
             pop_new.append(agent)
 
         # Track operator performance
-        op1_mask, op2_mask, op3_mask = self._select_operator_indices()
-        fits = np.array([agent.target.fitness for agent in self.pop])
-        fits_child = np.array([agent.target.fitness for agent in pop_new])
-        relative_improvements = np.maximum(0, (fits - fits_child) / np.abs(fits))
+        op1_mask, op2_mask, op3_mask = operators
+        fits = np.array([self.get_cost(agent.target) for agent in self.pop])
+        fits_child = np.array([self.get_cost(agent.target) for agent in pop_new])
+        relative_improvements = np.maximum(0, (fits - fits_child) / np.maximum(np.abs(fits), self.EPSILON))
 
         # Update archive with improved solutions
         if np.any(improvement_mask):

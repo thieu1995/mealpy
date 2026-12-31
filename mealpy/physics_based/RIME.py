@@ -77,8 +77,10 @@ class OriginalRIME(Optimizer):
         """
         rime_factor = (self.generator.random() - 0.5)*2*np.cos(np.pi*epoch/(self.epoch/10)) * (1 - np.round(epoch*self.sr/self.epoch) / self.sr)
         ee = np.sqrt((epoch+1)/self.epoch)
-        fits = np.array([agent.target.fitness for agent in self.pop]).reshape((1, -1))
-        fits_norm = fits / np.linalg.norm(fits, axis=1, keepdims=True)
+        costs = np.array([self.get_cost(agent.target) for agent in self.pop])
+        costs -= min(0., costs.min())
+        norm = np.linalg.norm(costs)
+        fits_norm = costs / norm if norm else np.zeros_like(costs)
         LB = self.problem.lb
         UB = self.problem.ub
         pop_new = []
@@ -89,7 +91,7 @@ class OriginalRIME(Optimizer):
                 if self.generator.random() < ee:
                     pos_new[jdx] = self.g_best.solution[jdx] + rime_factor*(LB[jdx] + self.generator.random() * (UB[jdx] - LB[jdx]))
                 # Hard-rime puncture mechanism
-                if self.generator.random() < fits_norm[0, idx]:
+                if self.generator.random() < fits_norm[idx]:
                     pos_new[jdx] = self.g_best.solution[jdx]
             pos_new = self.correct_solution(pos_new)
             agent = self.generate_empty_agent(pos_new)

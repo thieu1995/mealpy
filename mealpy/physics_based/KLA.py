@@ -70,10 +70,10 @@ class OriginalKLA(Optimizer):
             a, b, jj = self.sample_indexes_exclude_one(self.generator, self.pop_size, idx, n_samples=3)
 
             # Get fitness values
-            f_i = self.pop[idx].target.fitness
-            f_a = self.pop[a].target.fitness
-            f_b = self.pop[b].target.fitness
-            f_jj = self.pop[jj].target.fitness
+            f_i = self.get_cost(self.pop[idx].target)
+            f_a = self.get_cost(self.pop[a].target)
+            f_b = self.get_cost(self.pop[b].target)
+            f_jj = self.get_cost(self.pop[jj].target)
 
             # Calculate movement factors (Q parameters)
             q = (f_i - f_jj) / (np.abs(f_i - f_jj) + self.EPSILON)
@@ -81,9 +81,10 @@ class OriginalKLA(Optimizer):
             Q2 = (f_i - f_b) / (np.abs(f_i - f_b) + self.EPSILON)
 
             # Calculate random components
-            q1 = (f_jj / (f_i + self.EPSILON)) ** (2 * self.generator.random())
-            Q1 = (f_a / (f_i + self.EPSILON)) ** (2 * self.generator.random())
-            Q21 = (f_b / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            # The ratios are negative if the fitness values differ in sign
+            q1 = np.abs(f_jj / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            Q1 = np.abs(f_a / (f_i + self.EPSILON)) ** (2 * self.generator.random())
+            Q21 = np.abs(f_b / (f_i + self.EPSILON)) ** (2 * self.generator.random())
 
             # Calculate steps S1, S2, S3
             s1 = q1 * q * self.generator.random(self.problem.n_dims) * (self.pop[jj].solution - self.pop[idx].solution)

@@ -467,19 +467,28 @@ class Optimizer:
             self.nfe_counter += 1
         return self.problem.get_target(solution)
 
+    def get_cost(self, target: Target) -> float:
+        """
+        Get the fitness as a value to minimize. Use it in equations that expect a minimization problem.
+
+        Args:
+            target: The target of an agent
+
+        Returns:
+            The fitness for a minimization problem, the negative fitness for a maximization problem
+        """
+        return target.fitness if self.problem.minmax == "min" else -target.fitness
+
     @staticmethod
     def compare_target(target_x: Target, target_y: Target, minmax: str = "min") -> bool:
-        if minmax == "min":
-            return True if target_x.fitness < target_y.fitness else False
-        else:
-            return False if target_x.fitness < target_y.fitness else True
+        return Optimizer.compare_fitness(target_x.fitness, target_y.fitness, minmax)
 
     @staticmethod
     def compare_fitness(fitness_x: Union[float, int], fitness_y: Union[float, int], minmax: str = "min") -> bool:
-        if minmax == "min":
-            return True if fitness_x < fitness_y else False
-        else:
-            return False if fitness_x < fitness_y else True
+        """Strict improvement. An evaluated score always beats NaN, in either direction."""
+        if fitness_y != fitness_y:  # NaN
+            return bool(fitness_x == fitness_x)
+        return bool(fitness_x < fitness_y if minmax == "min" else fitness_x > fitness_y)
 
     @staticmethod
     def duplicate_pop(pop: List[Agent]) -> List[Agent]:
@@ -498,10 +507,9 @@ class Optimizer:
             Sorted population (1st agent is the best, last agent is the worst)
             Sorted index
         """
-        list_fits = [agent.target.fitness for agent in pop]
-        indices = np.argsort(list_fits).tolist()
-        if minmax == "max":
-            indices = indices[::-1]
+        list_fits = np.array([agent.target.fitness for agent in pop])
+        # NaN values are sorted to the end, so they are the worst for both types of problem
+        indices = np.argsort(list_fits if minmax == "min" else -list_fits).tolist()
         pop_new = [pop[idx] for idx in indices]
         return pop_new, indices
 
@@ -595,14 +603,11 @@ class Optimizer:
         Returns:
             The better agent based on fitness
         """
-        minmax_dict = {"min": 0, "max": 1}
-        idx = minmax_dict[minmax]
         if reverse:
-            idx = 1 - idx
-        if idx == 0:
-            return agent_x.copy() if agent_x.target.fitness < agent_y.target.fitness else agent_y.copy()
+            choose_x = Optimizer.compare_target(agent_y.target, agent_x.target, minmax)
         else:
-            return agent_y.copy() if agent_x.target.fitness < agent_y.target.fitness else agent_x.copy()
+            choose_x = Optimizer.compare_target(agent_x.target, agent_y.target, minmax)
+        return (agent_x if choose_x else agent_y).copy()
 
     ### Survivor Selection
     @staticmethod
@@ -619,10 +624,8 @@ class Optimizer:
         len_old, len_new = len(pop_old), len(pop_new)
         if len_old != len_new:
             raise ValueError("Greedy selection of two population with different length.")
-        if minmax == "min":
-            return [pop_new[idx] if pop_new[idx].target.fitness < pop_old[idx].target.fitness else pop_old[idx] for idx in range(len_old)]
-        else:
-            return [pop_new[idx] if pop_new[idx].target.fitness > pop_old[idx].target.fitness else pop_old[idx] for idx in range(len_old)]
+        return [new if Optimizer.compare_target(new.target, old.target, minmax) else old
+                for old, new in zip(pop_old, pop_new)]
 
     @staticmethod
     def get_sorted_and_trimmed_population(pop: List[Agent] = None, pop_size: int = None, minmax: str = "min") -> List[Agent]:
@@ -714,14 +717,23 @@ class Optimizer:
             int: Index of selected solution
         """
         if isinstance(list_fitness, (list, tuple, np.ndarray)):
-            list_fitness = np.array(list_fitness).ravel()
-        if np.ptp(list_fitness) == 0:
-            return int(self.generator.integers(0, len(list_fitness)))
-        if np.any(list_fitness < 0):
-            list_fitness = list_fitness - np.min(list_fitness)
-        final_fitness = list_fitness
-        if self.problem.minmax == "min":
-            final_fitness = np.max(list_fitness) - list_fitness
+            list_fitness = np.asarray(list_fitness, dtype=float).ravel()
+        valid = ~np.isnan(list_fitness)
+        if not valid.all():
+            if not valid.any():
+                return int(self.generator.integers(len(list_fitness)))
+            selected = self.get_index_roulette_wheel_selection(list_fitness[valid])
+            return int(np.flatnonzero(valid)[selected])
+        costs = list_fitness if self.problem.minmax == "min" else -list_fitness
+        if np.any(np.isneginf(costs)):
+            return int(self.generator.choice(np.flatnonzero(np.isneginf(costs))))
+        finite = np.isfinite(costs)
+        if not finite.any():
+            return int(self.generator.integers(len(costs)))
+        final_fitness = np.zeros(len(costs))
+        final_fitness[finite] = costs[finite].max() - costs[finite]
+        if not final_fitness.any():
+            return int(self.generator.choice(np.flatnonzero(finite)))
         prob = final_fitness / np.sum(final_fitness)
         return int(self.generator.choice(range(0, len(list_fitness)), p=prob))
 
@@ -740,14 +752,9 @@ class Optimizer:
             k_way = int(k_way * len(pop))
         k_way = max(k_way, output)
         list_id = self.generator.choice(range(len(pop)), k_way, replace=False)
-        list_parents = [[idx, pop[idx].target.fitness] for idx in list_id]
-        if self.problem.minmax == "min":
-            list_parents = sorted(list_parents, key=lambda agent: agent[1])
-        else:
-            list_parents = sorted(list_parents, key=lambda agent: agent[1], reverse=True)
-        if reverse:
-            return [parent[0] for parent in list_parents[-output:]]
-        return [parent[0] for parent in list_parents[:output]]
+        scores = np.array([self.get_cost(pop[idx].target) for idx in list_id])
+        ordered = list_id[np.argsort(scores, kind="stable")]
+        return ordered[-output:].tolist() if reverse else ordered[:output].tolist()
 
     def get_levy_flight_step(self, beta: float = 1.0, multiplier: float = 0.001, 
                              size: Union[List, Tuple, np.ndarray] = None, case: int = 0) -> Union[float, List, np.ndarray]:
@@ -800,22 +807,28 @@ class Optimizer:
         pos_new = self.problem.lb + self.problem.ub - g_best.solution + self.generator.uniform() * (g_best.solution - agent.solution)
         return self.correct_solution(pos_new)
 
-    def generate_group_population(self, pop: List[Agent], n_groups: int, m_agents: int) -> List:
+    def generate_group_population(self, pop: List[Agent], n_groups: int, m_agents: int = None) -> List:
         """
         Generate a list of group population from pop
 
         Args:
             pop: The current population
             n_groups: The n groups
-            m_agents: The m agents in each group
+            m_agents: Fixed group size. If omitted, distribute all agents as evenly as possible.
 
         Returns:
             A list of group population
         """
+        if m_agents is None:
+            size, extra = divmod(len(pop), n_groups)
+        else:
+            size, extra = m_agents, 0
         pop_group = []
-        for idx in range(0, n_groups):
-            group = pop[idx * m_agents: (idx + 1) * m_agents]
-            pop_group.append([agent.copy() for agent in group])
+        start = 0
+        for idx in range(n_groups):
+            end = start + size + (idx < extra)
+            pop_group.append([agent.copy() for agent in pop[start:end]])
+            start = end
         return pop_group
 
     ### Crossover

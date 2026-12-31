@@ -69,13 +69,13 @@ class Agent:
 
     def sync_if_duplicate(self, other: "Agent") -> bool:
         """
-        Check if two agents are equal (using __eq__), and if so, synchronize the target from the other agent.
+        Copy a known target only for identical, initialized positions.
 
         Returns:
             bool: True if duplicate (and target updated), False otherwise.
         """
-        if self == other:  # use __eq__
-            self.target = other.target
+        if self.solution is not None and self == other and other.target is not None:
+            self.target = other.target.copy()
             return True
         return False
 
@@ -88,6 +88,10 @@ class Agent:
              0 if equal
              1 if other is better
         """
+        if np.isnan(self.target.fitness):
+            return 0 if np.isnan(other.target.fitness) else 1
+        if np.isnan(other.target.fitness):
+            return -1
         if self.target.fitness == other.target.fitness:
             return 0
         if minmax == "min":
@@ -119,12 +123,18 @@ class Agent:
         return f"id: {self.id}, target: {self.target}, solution: {self.solution}"
 
     def __eq__(self, other):
-        """ Check if two agents are equal based on their solutions with a tolerance."""
+        """Compare exact positions. Uninitialized agents are distinct until assigned a solution."""
         if not isinstance(other, Agent):
+            return NotImplemented
+        if self is other:
+            return True
+        if self.solution is None or other.solution is None:
             return False
-        return np.allclose(self.solution, other.solution, atol=1e-6)
+        return np.array_equal(self.solution, other.solution)
 
     def __hash__(self):
-        """ Generate a hash based on the solution of the agent.
-            This is useful for using agents in sets or as dictionary keys."""
-        return hash(tuple(np.round(self.solution, 6)))
+        """Hash the current position. Keep it unchanged while using an agent as a key."""
+        if self.solution is None:
+            return object.__hash__(self)
+        solution = np.asarray(self.solution)
+        return hash((solution.shape, tuple(solution.flat)))

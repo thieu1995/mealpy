@@ -244,7 +244,7 @@ class OriginalQIO(Optimizer):
         # The MATLAB source and Algorithm 1 update x_best only after
         # processing all individuals. Therefore, freeze the global best during the current iteration.
         best_pos = self.g_best.solution.copy()
-        best_fit = self.g_best.target.fitness
+        best_fit = self.get_cost(self.g_best.target)
 
         for idx in range(self.pop_size):
             # ----------------------------------------------------------
@@ -257,7 +257,8 @@ class OriginalQIO(Optimizer):
                 agent_2 = self.pop[k2]
 
                 # Eq. (26)
-                pos_gqi = self.gqi(agent_i.solution, agent_1.solution, agent_2.solution, agent_i.target.fitness, agent_1.target.fitness, agent_2.target.fitness)
+                pos_gqi = self.gqi(agent_i.solution, agent_1.solution, agent_2.solution,
+                                   self.get_cost(agent_i.target), self.get_cost(agent_1.target), self.get_cost(agent_2.target))
                 # Eq. (29)
                 a = np.cos(np.pi * epoch / (2.0 * self.epoch))
                 # Eq. (28)
@@ -285,7 +286,8 @@ class OriginalQIO(Optimizer):
                 # Eq. (31)
                 # The MATLAB source passes (rand1, rand2, best), whereas the paper writes (best, rand1, rand2).
                 # GQI sorts the points internally by fitness, so the order is normally equivalent.
-                pos_gqi = self.gqi(agent_1.solution, agent_2.solution, best_pos, agent_1.target.fitness, agent_2.target.fitness, best_fit)
+                pos_gqi = self.gqi(agent_1.solution, agent_2.solution, best_pos,
+                                   self.get_cost(agent_1.target), self.get_cost(agent_2.target), best_fit)
 
                 # Eq. (32)
                 w2 = (3.0 * (1.0 - (epoch - 1.0) / self.epoch) * self.generator.normal())
@@ -309,5 +311,5 @@ class OriginalQIO(Optimizer):
             # Eq. (33): greedy replacement.
             # Strict inequality matches the MATLAB source.
             # ----------------------------------------------------------
-            if (agent.target.fitness < self.pop[idx].target.fitness):
+            if self.compare_target(agent.target, self.pop[idx].target, self.problem.minmax):
                 self.pop[idx] = agent

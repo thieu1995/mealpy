@@ -84,7 +84,7 @@ class DevFBIO(Optimizer):
         if self.mode in self.AVAILABLE_MODES:
             pop_new = self.update_target_for_population(pop_new)
             self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
-        list_fitness = np.array([agent.target.fitness for agent in self.pop])
+        list_fitness = np.array([self.get_cost(agent.target) for agent in self.pop])
         prob = self.probability__(list_fitness)
 
         # Step A2
@@ -231,7 +231,7 @@ class OriginalFBIO(DevFBIO):
             self.pop = self.greedy_selection_population(self.pop, pop_new, self.problem.minmax)
 
         # Step A2
-        list_fitness = np.array([agent.target.fitness for agent in self.pop])
+        list_fitness = np.array([self.get_cost(agent.target) for agent in self.pop])
         prob = self.probability__(list_fitness)
         pop_child = []
         for idx in range(0, self.pop_size):

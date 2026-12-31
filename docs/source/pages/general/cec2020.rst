@@ -1,0 +1,196 @@
+CEC 2020 optimizers
+===================
+
+MEALPY includes six optimizers from two CEC 2020 competitions. The
+bound-constrained track covers problems with simple variable bounds.
+The joint CEC/GECCO real-world track also includes inequality and
+equality constraints.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 10 45 23
+
+   * - CEC 2020 track
+     - Rank
+     - Public MEALPY class
+     - Family
+   * - Bound constrained
+     - 1
+     - :class:`~mealpy.sota_based.IMODE.OriginalIMODE` (existing)
+     - SOTA
+   * - Bound constrained
+     - 2
+     - :class:`~mealpy.sota_based.AGSK.OriginalAGSK`
+     - SOTA
+   * - Bound constrained
+     - 3
+     - :class:`~mealpy.sota_based.J2020.OriginalJ2020`
+     - SOTA
+   * - Real world
+     - 2
+     - :class:`~mealpy.sota_based.COLSHADE.OriginalCOLSHADE`
+     - SOTA
+   * - Real world
+     - 3
+     - :class:`~mealpy.sota_based.EsCMAgES.OriginalEsCMAgES`
+     - SOTA
+   * - Real world
+     - 4
+     - :class:`~mealpy.evolutionary_based.EnMODE.OriginalEnMODE`
+     - Evolutionary
+
+MEALPY classifies the methods listed here that finished in the top three
+of their track as SOTA. See the
+`bound-constrained results, slide 14 <https://github.com/P-N-Suganthan/2020-Bound-Constrained-Opt-Benchmark/blob/master/CEC2020%20BCC%20Results%20Analysis_R_Aug.16.pdf>`_
+and the `joint CEC/GECCO real-world results, slide 12 <https://github.com/P-N-Suganthan/2020-RW-Constrained-Optimisation/blob/master/CEC2020%20Real-World%20Constrained%20Optimization%20Results%20Analysis.pdf>`_.
+Ranks refer to the submitted algorithms. The examples below illustrate
+the MEALPY interface and do not reproduce the complete competitions.
+
+Evaluation budgets and constraints
+-----------------------------------
+
+* Set ``epoch`` and ``pop_size`` explicitly. With ``termination={"max_fe": 50000}``
+  the five additions use objective evaluation counts for their schedules.
+  Initialization counts toward the limit. The budget must cover the initial
+  population. Partial last generations stop at the limit. Without an FE
+  limit, schedules use the generation count. A smaller epoch limit can
+  end a run before the FE budget is exhausted.
+* For COLSHADE, EnMODE and EsCMAgES, supply signed inequalities through
+  ``constraints(x)`` and signed equalities through ``equality_constraints(x)``.
+  Either callback may be omitted or return a scalar or a fixed-length vector.
+  Feasibility means ``g <= 0`` and ``abs(h) <= epsilon``, with a default
+  equality tolerance of 1e-4.
+* The returned agent stores raw ``g`` and ``h``, the combined residuals
+  ``[g, abs(h) - epsilon]`` and their positive sum in ``violation``.
+  The global best minimizes this sum first and breaks ties using the
+  original objective and ``minmax``. This includes trials found during
+  relaxed selection. Check ``best.violation`` before using the solution.
+
+IMODE
+-----
+
+`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185577>`__
+
+IMODE adapts the use of multiple differential evolution operators.
+See :class:`~mealpy.sota_based.IMODE.OriginalIMODE` for parameters and a runnable example.
+
+AGSK
+----
+
+`Mohamed et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185901>`_
+
+AGSK adapts the probabilities of four knowledge-factor and sharing-ratio
+pairs after the first 10% of the budget. Each survivor keeps its own
+knowledge rate. MEALPY chooses between junior and senior knowledge
+sharing independently for each coordinate.
+
+The paper describes an initial population of 20D and linear reduction,
+where D is the number of variables. MEALPY defaults to 100 individuals.
+The fraction of the planned reduction is ``t ** (1 - t)``, where ``t`` is
+the fraction of the budget spent. The population shrinks to 12 individuals
+or stays at its initial size if smaller.
+
+.. literalinclude:: ../../../../examples/optimizers/run_agsk_example.py
+   :language: python
+
+j2020
+-----
+
+`Brest et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185551>`_
+
+The large group uses crowding to compete with the nearest individual.
+The small group receives the best migrant and runs as many trials as
+the large group. Both update immediately after each evaluation. Use
+``pop_size=8 * D`` for the original 7D and D groups. On small problems
+each group needs at least four individuals for distinct donors.
+
+The base donor comes from the current group. The large group can sample
+small-group individuals for its difference vector. MEALPY uses a similarity
+threshold of 1e-12 and resamples the small group's crossover rate between
+0.1 and 0.8. Restarts count new evaluations against the same budget.
+
+.. literalinclude:: ../../../../examples/optimizers/run_j2020_example.py
+   :language: python
+
+COLSHADE
+--------
+
+`Gurrola-Ramos et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185583>`_
+
+COLSHADE combines current-to-pbest with archive access and a Lévy step
+toward a p-best individual. Each strategy has its own circular memories
+for the mutation and crossover parameters. Objective improvements and
+reductions in violation are scaled separately before allocating credit.
+Set ``pop_size=18 * D`` to scale the initial population with dimension.
+
+MEALPY tightens the tolerance for each equality independently and applies
+the final tolerance by 60% of the budget. Selection always compares the
+elite and its challenger using the final tolerance. The archive holds at
+most 2.6 times the current population size, rounded to the nearest integer.
+
+.. literalinclude:: ../../../../examples/optimizers/run_colshade_example.py
+   :language: python
+
+esCMAgES
+--------
+
+`Kumar et al. (2020) <https://doi.org/10.1145/3377929.3398185>`_
+
+The competition table abbreviates this GECCO entry as sCMAgES. Its
+diagonal covariance, relaxed ranking, restart rule and gradient repair
+distinguish it from the existing ``ES.CMA_ES``. For the competition
+population use ``4 + int(3 * np.log(D))``. The relaxation period defaults
+to 500 generations and can be shortened for small experiments.
+
+Repair solves a damped least-squares problem with squared slack variables.
+MEALPY estimates the constraint Jacobian with bounded finite differences
+and uses exact derivatives for bounds and slack variables.
+``constraint_evaluations`` counts extra constraint-only probes during
+repair. Evaluating a repaired point consumes one objective evaluation.
+Every D generations, repair targets infeasible offspring. For problems
+with equalities and at least 20 variables, the sampling probability is 0.2.
+
+.. literalinclude:: ../../../../examples/optimizers/run_escmages_example.py
+   :language: python
+
+EnMODE
+------
+
+`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185722>`__
+
+EnMODE ranks constraints by their initial mean violation. The easiest
+half participate first. All participate from generation ``window`` onward.
+For short experiments choose a window shorter than the generation limit.
+The paper describes a 50-generation window and allocates trials according
+to quality and diversity. MEALPY defaults to a 100-generation window and
+allocates trials according to the relative improvements of each operator.
+
+The two current-to-pbest operators differ in access to archived vectors.
+MEALPY draws p-best from the top quarter by objective, with at least two
+candidates, and samples both control parameters from positive Cauchy
+distributions. The operators share trials equally in the last quarter of
+the budget. Equality violation counts only the excess over the tolerance.
+
+.. literalinclude:: ../../../../examples/optimizers/run_enmode_example.py
+   :language: python
+
+Running two benchmark problems
+-------------------------------
+
+Run the spring design problem RC17 from a checkout with MEALPY installed.
+The script uses the original 100,000 objective evaluation budget and
+prints the objective and total violation for each constrained method.
+
+.. code-block:: console
+
+   python examples/run_cec2020.py
+
+To include the five-dimensional shifted and rotated Bent Cigar function F1
+with 50,000 evaluations, supply the directory containing ``shift_data_1.txt``
+and ``M_1_D5.txt`` from the CEC 2020 bound-constrained benchmark data.
+The first file provides the shift vector and the second a 5 by 5 rotation
+matrix. The spring example requires no external data.
+
+.. code-block:: console
+
+   python examples/run_cec2020.py --input-data /path/to/input_data --seed 42

@@ -112,10 +112,30 @@ class Problem:
         return self.__class__.__name__
 
     @staticmethod
+    def _validate_solution_length(x, expected, kind):
+        # Slicing a short solution would silently drop variables, and extra
+        # values would be ignored, so require an exact one-dimensional match.
+        shape = np.shape(x)
+        if len(shape) != 1 or shape[0] != expected:
+            raise ValueError(f"Expected {expected} values for {kind}, got shape {shape}.")
+        return x
+
+    @staticmethod
     def encode_solution_with_bounds(x, bounds):
+        bounds = tuple(bounds)
+        if isinstance(x, (str, bytes, dict)):
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {type(x).__name__}.")
+        try:
+            values = tuple(x)
+        except TypeError:
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {type(x).__name__}.") from None
+        if len(values) != len(bounds):
+            raise ValueError(f"Expected {len(bounds)} values for encoded solution, got {len(values)}.")
         x_new = []
-        for idx, var in enumerate(bounds):
-            x_new += list(var.encode(x[idx]))
+        for value, var in zip(values, bounds):
+            encoded = np.atleast_1d(var.encode(value))
+            Problem._validate_solution_length(encoded, var.n_vars, f"variable {var.name!r}")
+            x_new.extend(encoded)
         return np.array(x_new)
 
     @staticmethod
@@ -143,6 +163,7 @@ class Problem:
     def decode_solution_with_bounds(x, bounds):
         # Materialize once so caller-provided iterators are decoded in full.
         bounds = tuple(bounds)
+        x = Problem._validate_solution_length(x, sum(var.n_vars for var in bounds), "decoding")
         x_new, n_vars = {}, 0
         for name, var in zip(Problem._unique_bound_names(bounds), bounds):
             temp = var.decode(x[n_vars:n_vars + var.n_vars])
@@ -155,14 +176,17 @@ class Problem:
 
     @staticmethod
     def correct_solution_with_bounds(x: Union[List, Tuple, np.ndarray], bounds: List) -> np.ndarray:
+        bounds = tuple(bounds)
+        x = Problem._validate_solution_length(x, sum(var.n_vars for var in bounds), "correction")
         x_new, n_vars = [], 0
-        for idx, var in enumerate(bounds):
+        for var in bounds:
             x_new += list(var.correct(x[n_vars:n_vars+var.n_vars]))
             n_vars += var.n_vars
         return np.array(x_new)
 
     @staticmethod
     def generate_solution_with_bounds(bounds: Union[List, Tuple, np.ndarray], encoded: bool = True) -> Union[List, np.ndarray]:
+        bounds = tuple(bounds)
         x = [var.generate() for var in bounds]
         if encoded:
             return Problem.encode_solution_with_bounds(x, bounds)
@@ -173,7 +197,8 @@ class Problem:
         Encode the real-world solution to optimized solution (real-value solution)
 
         Args:
-            x (Union[List, tuple, np.ndarray]): The real-world solution
+            x (Union[List, tuple, np.ndarray]): One entry per variable in bounds order.
+                Each entry must encode to exactly the number of dimensions of that variable.
 
         Returns:
             The real-value solution
