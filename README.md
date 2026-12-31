@@ -188,7 +188,7 @@ Please include these citations if you plan to use this library:
   pages={129034},
   year={2023},
   publisher={Elsevier},
-  doi={https://doi.org/10.1016/j.jhydrol.2022.129034}
+  doi={10.1016/j.jhydrol.2022.129034}
 }
 
 @article{ahmed2021comprehensive,
