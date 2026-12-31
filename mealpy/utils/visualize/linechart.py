@@ -4,8 +4,8 @@
 #       Github: https://github.com/thieu1995        %
 # --------------------------------------------------%
 
-from pathlib import Path
 import numpy as np
+import os
 import re
 from matplotlib import pyplot as plt
 import platform
@@ -47,22 +47,18 @@ LIST_COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728',
 
 
 def __clean_filename__(filename):
-    chars_to_remove = ["`", "~", "!", "@", "#", "$", "%", "^", "&", "*", ":", ",", "<", ">", ";", "+", "|"]
-    regular_expression = '[' + re.escape(''.join(chars_to_remove)) + ']'
-
-    temp = filename.encode("ascii", "ignore")
-    fname = temp.decode()                           # Removed all non-ascii characters
-    fname = re.sub(regular_expression, '', fname)   # Removed all special characters
-    fname.replace("_", "-")                         # Replaced _ by -
-    return fname
+    """Remove special characters from the file name, and from the folders only what Windows doesn't allow there."""
+    drive, path = os.path.splitdrive(os.fspath(filename))
+    folder, name = os.path.split(path)
+    folder = re.sub(r"[:*<>|]", "", folder)
+    name = re.sub(r"[`~!@#$%^&*:,<>;+|]", "", name)
+    return os.path.join(drive + folder, name)
 
 
 def __check_filepath__(filename):
-    filename.replace("\\", "/")                     # For better handling the parent folder
-    if "/" in filename:
-        list_names = filename.split("/")[:-1]       # Remove last element because it is filename
-        filepath = "/".join(list_names)
-        Path(filepath).mkdir(parents=True, exist_ok=True)
+    folder = os.path.dirname(filename)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
     return filename
 
 
