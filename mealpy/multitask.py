@@ -152,13 +152,18 @@ class Multitask:
         return problem
 
     @staticmethod
+    def _get_problem_name(problem):
+        if isinstance(problem, dict):
+            return problem.get("name", "P")     # The default name in the Problem class
+        return problem.get_name() if isinstance(problem, Problem) else str(problem)
+
+    @staticmethod
     def __run__(id_trial, optimizer, problem, termination=None, mode="single", n_workers=None):
         g_best = optimizer.solve(problem, mode=mode, termination=termination, n_workers=n_workers)
         return {
             "id_trial": id_trial,
             "best_fitness": g_best.target.fitness,
-            "convergence": optimizer.history.list_global_best_fit,
-            "problem_name": optimizer.problem.get_name()
+            "convergence": optimizer.history.list_global_best_fit
         }
 
     def _run_trials(self, optimizer, problem, termination, mode, n_trials, n_processors):
@@ -181,6 +186,9 @@ class Multitask:
         This method automatically handles the execution of predefined algorithms on
         predefined problems for a specified number of trials. It supports parallel
         execution and exports both the best fitness results and convergence history.
+
+        Results are saved under the names of the algorithms and problems. The first occurrence
+        of a name keeps it, and repeated names receive suffixes such as `_2`.
 
         Parameters
         ----------
@@ -216,19 +224,25 @@ class Multitask:
         save_as = self.validator.check_str("save_as", save_as, ["csv", "json", "dataframe"])
         export_function = getattr(self, f"export_to_{save_as}")
 
+        # Results are stored by name, so equal names would overwrite each other.
+        problem_names = Problem._unique_names([self._get_problem_name(problem) for problem in self.problems])
+        optimizer_names = iter(Problem._unique_names([optimizer.get_name() for optimizer in self.algorithms
+                                                      if isinstance(optimizer, Optimizer)]))
+
         for id_optimizer, optimizer in enumerate(self.algorithms):
             if not isinstance(optimizer, Optimizer):
                 print(f"Model: {id_optimizer + 1} is not an instance of Optimizer class.")
                 continue
 
+            optimizer_name = next(optimizer_names)
             ## Check parent directories
             path_best_fit = f"{save_path}/best_fit"
-            path_convergence = f"{save_path}/convergence/{optimizer.get_name()}"
+            path_convergence = f"{save_path}/convergence/{optimizer_name}"
             Path(path_best_fit).mkdir(parents=True, exist_ok=True)
             Path(path_convergence).mkdir(parents=True, exist_ok=True)
 
             best_fit_optimizer_results = {}
-            for id_prob, problem in enumerate(self.problems):
+            for id_prob, (problem, problem_name) in enumerate(zip(self.problems, problem_names)):
                 term = None
                 if self.terminations is not None:
                     term = self.terminations[id_optimizer][id_prob]
@@ -243,15 +257,15 @@ class Multitask:
                     convergence_trials[f"trial_{result['id_trial']}"] = result['convergence']
                     best_fit_trials.append(result['best_fitness'])
                     if verbose:
-                        print(f"Solving problem: {result['problem_name']} using algorithm: {optimizer.get_name()}, on the: {result['id_trial']} trial")
+                        print(f"Solving problem: {problem_name} using algorithm: {optimizer_name}, on the: {result['id_trial']} trial")
 
-                best_fit_optimizer_results[result['problem_name']] = best_fit_trials
+                best_fit_optimizer_results[problem_name] = best_fit_trials
                 if save_convergence:
                     max_length = max([len(col) for col in convergence_trials.values()])
                     for kk, vv in convergence_trials.items():
                         convergence_trials[kk] = list(vv) + [float('nan')] * (max_length - len(vv))
                     df1 = pd.DataFrame(convergence_trials)
-                    export_function(df1, f"{path_convergence}/{result['problem_name']}_convergence")
+                    export_function(df1, f"{path_convergence}/{problem_name}_convergence")
 
             df2 = pd.DataFrame(best_fit_optimizer_results)
-            export_function(df2, f"{path_best_fit}/{optimizer.get_name()}_best_fit")
+            export_function(df2, f"{path_best_fit}/{optimizer_name}_best_fit")

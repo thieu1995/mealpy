@@ -11,6 +11,10 @@ def sphere(solution):
     return np.sum(solution ** 2)
 
 
+def constant_one(solution):
+    return 1.
+
+
 def make_problem(n_dims):
     return {
         "name": f"sphere{n_dims}",
@@ -106,3 +110,31 @@ def test_multitask_parallel_trials_start_from_clean_configuration(tmp_path):
     assert history.shape == (1, 2)
     np.testing.assert_allclose(best["sphere3"], history.iloc[-1])
     assert model.history is previous
+
+
+@pytest.mark.parametrize("n_jobs", [None, 2])
+def test_multitask_keeps_results_of_equal_names(tmp_path, n_jobs):
+    problems = [make_problem(2), make_problem(2), Problem(**make_problem(2))]
+    for problem in problems[:2]:
+        problem["obj_func"] = constant_one if problem is problems[1] else sphere
+    models = [DE.OriginalDE(epoch=2, pop_size=8), DE.OriginalDE(epoch=4, pop_size=8), BBO.OriginalBBO(epoch=3, pop_size=8)]
+    Multitask(models, problems).execute(n_trials=2, n_jobs=n_jobs, save_path=tmp_path, save_convergence=True)
+
+    names = {"OriginalDE": 2, "OriginalDE_2": 4, "OriginalBBO": 3}
+    assert {path.name for path in (tmp_path / "best_fit").iterdir()} == {f"{name}_best_fit.csv" for name in names}
+    for name, epochs in names.items():
+        best = pd.read_csv(tmp_path / "best_fit" / f"{name}_best_fit.csv")
+        assert list(best.columns) == ["sphere2", "sphere2_2", "sphere2_3"]
+        assert (best["sphere2_2"] == 1).all() and (best[["sphere2", "sphere2_3"]] != 1).all(axis=None)
+        for problem in best:
+            history = pd.read_csv(tmp_path / "convergence" / name / f"{problem}_convergence.csv")
+            assert history.shape == (epochs, 2)
+            np.testing.assert_allclose(best[problem], history.iloc[-1])
+
+
+def test_multitask_keeps_results_of_unnamed_problems(tmp_path):
+    problems = [make_problem(2), make_problem(3)]
+    for problem in problems:
+        del problem["name"]
+    Multitask([DE.OriginalDE(epoch=2, pop_size=8)], problems).execute(n_trials=1, save_path=tmp_path)
+    assert list(pd.read_csv(tmp_path / "best_fit" / "OriginalDE_best_fit.csv").columns) == ["P", "P_2"]
