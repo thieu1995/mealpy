@@ -9,6 +9,8 @@ from mealpy.tuner import ParameterGrid
 from mealpy.utils.agent import Agent
 from mealpy.utils.history import History
 from mealpy.utils.target import Target
+from pathlib import Path
+import matplotlib.pyplot as plt
 import numpy as np
 import os
 import pytest
@@ -141,6 +143,28 @@ def test_tuner_best_params_follow_minmax(problem, monkeypatch, minmax, sign):
     assert tuner.best_params == {"epoch": 3}
     assert tuner.best_score == sign * 4.
     assert tuner.best_algorithm.epoch == 3
+
+
+@pytest.mark.parametrize("minmax, n_dims", [("min", 5), ("max", 1)])
+def test_export_figures_with_one_parameter(tmp_path, monkeypatch, minmax, n_dims):
+    charts = []
+
+    def savefig(path, **kwargs):
+        ax = plt.gca()
+        charts.append((Path(path).relative_to(tmp_path).as_posix(),
+                       [text.get_text() for text in ax.get_legend().get_texts()],
+                       [line.get_ydata().tolist() for line in ax.get_lines()]))
+
+    monkeypatch.setattr(plt, "savefig", savefig)
+    problem = {"obj_func": np.sum, "bounds": FloatVar(lb=[-10.] * n_dims, ub=[10.] * n_dims), "minmax": minmax, "log_to": None}
+    tuner = Tuner(WOA.OriginalWOA(epoch=3, pop_size=10), {"pop_size": [10, 20]})
+    tuner.execute(problem, n_trials=2, verbose=False)
+    tuner.export_figures(save_path=str(tmp_path), exts=(".png",))
+    legends = ["pop_size = 10", "pop_size = 20"]
+    assert charts == [
+        (f"trial{trial}/pop_size.png", legends, tuner.df_loss.loc[tuner.df_loss["trial"] == trial, [1, 2, 3]].values.tolist())
+        for trial in (0, 1)
+    ]
 
 
 @pytest.mark.parametrize("para_grids",
