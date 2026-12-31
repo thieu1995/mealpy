@@ -174,6 +174,15 @@ class BaseVar(ABC):
         return np.where(frac < 0.5, t1, t2)
 
 
+def _check_numeric_bounds(lb, ub):
+    if lb.size == 0:
+        raise ValueError("Invalid lb or ub. Bounds cannot be empty.")
+    if not (np.all(np.isfinite(lb)) and np.all(np.isfinite(ub))):
+        raise ValueError("Invalid lb or ub. Bounds must be finite.")
+    if np.any(lb > ub):
+        raise ValueError("Invalid lb or ub. Each lower bound must not exceed its upper bound.")
+
+
 class FloatVar(BaseVar):
     def __init__(self, lb=-10., ub=10., name="float"):
         super().__init__(name)
@@ -191,6 +200,7 @@ class FloatVar(BaseVar):
                 raise ValueError(f"Invalid lb or ub. Length of lb should equal to length of ub.")
         else:
             raise TypeError(f"Invalid lb or ub. It should be one of following: {self.SUPPORTED_ARRAY}")
+        _check_numeric_bounds(self.lb, self.ub)
 
     def encode(self, x):
         return np.array(x, dtype=float)
@@ -214,17 +224,17 @@ class IntegerVar(BaseVar):
 
     def _set_bounds(self, lb, ub):
         if isinstance(lb, nb.Number) and isinstance(ub, nb.Number):
-            lb, ub = int(lb) - 0.5, int(ub) + 0.5 - self.eps
-            self.lb, self.ub = np.array((lb, ), dtype=float), np.array((ub, ), dtype=float)
-            self.n_vars = 1
+            lb, ub = np.array((np.trunc(lb),), dtype=float), np.array((np.trunc(ub),), dtype=float)
         elif type(lb) in self.SUPPORTED_ARRAY and type(ub) in self.SUPPORTED_ARRAY:
             if len(lb) == len(ub):
-                self.lb, self.ub = np.array(lb, dtype=float) - 0.5, np.array(ub, dtype=float) + (0.5 - self.eps)
-                self.n_vars = len(lb)
+                lb, ub = np.array(lb, dtype=float), np.array(ub, dtype=float)
             else:
                 raise ValueError(f"Invalid lb or ub. Length of lb should equal to length of ub.")
         else:
             raise TypeError(f"Invalid lb or ub. It should be one of following: {self.SUPPORTED_ARRAY}")
+        _check_numeric_bounds(lb, ub)
+        self.lb, self.ub = lb - 0.5, ub + (0.5 - self.eps)
+        self.n_vars = len(lb)
 
     def encode(self, x):
         return np.array(x, dtype=float)
