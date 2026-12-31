@@ -205,6 +205,18 @@ def collect_algorithm_rows(strict: bool = False, ) -> Tuple[List[AlgorithmRow], 
                 continue
             rows.append(create_algorithm_row(module=module, cls=cls, ))
 
+    if strict:
+        # Examples use mealpy.Module.Class and the class registry. Ensure both point to
+        # the implementation in the table, even when two modules use the same class name.
+        registry = mealpy.get_all_optimizers(verbose=False)
+        for row in rows:
+            module = getattr(mealpy, row.module, None)
+            cls = getattr(module, row.class_name, None)
+            if cls is None or cls.__module__ != row.qualified_name.rsplit(".", 1)[0]:
+                skipped_classes.append(f"{row.qualified_name}: missing public module export")
+            elif registry.get(row.class_name) is not cls:
+                skipped_classes.append(f"{row.qualified_name}: missing or ambiguous class registry entry")
+
     if strict and skipped_classes:
         formatted_classes = "\n".join(f"  - {reason}" for reason in sorted(skipped_classes))
         raise RuntimeError(f"Incomplete optimizer table:\n{formatted_classes}")
@@ -301,7 +313,7 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=("Generate the Mealpy optimizer classification table as CSV."))
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH,
         help=("Output CSV path. Default: {}".format(DEFAULT_OUTPUT_PATH)), )
-    parser.add_argument("--strict", action="store_true", help="Fail if a public optimizer lacks an optimizer family label or OPT_INFO.")
+    parser.add_argument("--strict", action="store_true", help="Check family labels, OPT_INFO, public imports and the optimizer registry.")
     parser.add_argument("--without-kind", action="store_true", help="Generate the seven-column table without Kind.", )
     parser.add_argument("--check", action="store_true", help=("Check whether the existing CSV is up to date without modifying it."), )
     parser.add_argument("--check-api", type=Path, help="Verify class coverage in the Sphinx objects.inv file.")

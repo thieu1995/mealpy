@@ -30,7 +30,7 @@ Install the `current PyPI release`_.
 
 .. code-block:: bash
 
-    $ pip install mealpy==3.1.0
+    $ pip install mealpy==3.2.0
 
 .. _current PyPI release: https://pypi.python.org/pypi/mealpy
 
@@ -47,8 +47,8 @@ Check the version of MEALPY:
 
     >>> import mealpy
     >>> mealpy.__version__
-    >>> print(mealpy.get_all_optimizers())
-    >>> model = mealpy.get_optimizer_by_name("OriginalWOA")(epoch=100, pop_size=50)
+    >>> optimizers = mealpy.get_all_optimizers(verbose=False)
+    >>> model = mealpy.get_optimizer_by_class("OriginalWOA")(epoch=100, pop_size=50)
 
 ----------------------
 Getting started in 30s

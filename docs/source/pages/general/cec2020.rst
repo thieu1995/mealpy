@@ -69,7 +69,7 @@ Evaluation budgets and constraints
 IMODE
 -----
 
-`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185577>`_
+`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185577>`__
 
 IMODE adapts the use of multiple differential evolution operators.
 See :class:`~mealpy.sota_based.IMODE.OriginalIMODE` for parameters and a runnable example.
@@ -156,7 +156,7 @@ with equalities and at least 20 variables, the sampling probability is 0.2.
 EnMODE
 ------
 
-`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185722>`_
+`Sallam et al. (2020) <https://doi.org/10.1109/CEC48606.2020.9185722>`__
 
 EnMODE ranks constraints by their initial mean violation. The easiest
 half participate first. All participate from generation ``window`` onward.

@@ -8,9 +8,9 @@ authors:
     given-names: "Seyedali"
     orcid: "https://orcid.org/0000-0002-1599-3573"
 title: "MEALPY: An open-source library for latest meta-heuristic algorithms in Python"
-version: 2.5.2
+version: 3.2.0
 doi: 10.5281/zenodo.3711948
-date-released: 2023-03-20
+date-released: 2026-12-31
 url: "https://github.com/thieu1995/mealpy"
 preferred-citation:
   type: article
