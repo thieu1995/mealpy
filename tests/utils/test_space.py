@@ -258,3 +258,40 @@ def test_numeric_var_rejects_invalid_bounds(var_class, lb, ub):
 def test_numeric_var_allows_equal_bounds():
     np.testing.assert_array_equal(FloatVar(lb=1., ub=1.).decode([5.]), [1.])
     np.testing.assert_array_equal(IntegerVar(lb=3, ub=3).decode([3.]), [3])
+
+
+@pytest.mark.parametrize("solution", [[0.5], [0.5, 5., 999.], [[0.5, 5.]], 0.5])
+def test_decode_and_correct_solution_reject_wrong_length(solution):
+    problem = Problem(bounds=[FloatVar(lb=-1., ub=1., name="x"), FloatVar(lb=0., ub=10., name="y")])
+
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.decode_solution(solution)
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.correct_solution(solution)
+
+
+@pytest.mark.parametrize("solution", [[[0.5]], [[0.5], [5.], [9.]]])
+def test_encode_solution_rejects_wrong_number_of_values(solution):
+    problem = Problem(bounds=[FloatVar(lb=-1., ub=1., name="x"), FloatVar(lb=0., ub=10., name="y")])
+
+    with pytest.raises(ValueError, match="Expected 2 values"):
+        problem.encode_solution(solution)
+
+
+@pytest.mark.parametrize("values", [
+    [[0.2], [0.6, 5.0]], [[0.2, 0.3, 0.4], [6.]], [[[0.2, 0.6]], 5.], [[0.2, 0.6], [5., 6.]],
+])
+def test_encode_checks_width_before_joining_variables(values):
+    problem = Problem(bounds=[FloatVar(lb=(0., 0.), ub=(1., 1.), name="point"), FloatVar(name="weight")])
+    with pytest.raises(ValueError, match="point|weight"):
+        problem.encode_solution(values)
+
+
+def test_encode_accepts_scalar_values_and_iterators_of_bounds():
+    problem = Problem(bounds=[FloatVar(lb=(0., 0.), ub=(1., 1.), name="point"), FloatVar(name="weight")])
+    values = [[0.2, 0.6], 5.]
+    encoded = problem.encode_solution_with_bounds(values, iter(problem.bounds))
+    np.testing.assert_array_equal(encoded, [0.2, 0.6, 5.])
+    decoded = problem.decode_solution(encoded)
+    np.testing.assert_array_equal(problem.encode_solution(list(decoded.values())), encoded)
+    assert problem.generate_solution_with_bounds(iter(problem.bounds)).shape == (3,)
