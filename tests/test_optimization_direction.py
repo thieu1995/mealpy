@@ -123,3 +123,17 @@ def test_roulette_with_large_finite_scores(scores, direction):
 
     with np.errstate(over="raise", invalid="raise"):
         assert draw(scores * np.finfo(float).max) == draw(scores)
+
+
+def test_roulette_preserves_differences_between_nearby_large_scores():
+    from mealpy import Problem
+    model = ALO.OriginalALO(epoch=1, pop_size=10)
+    model.problem = Problem(bounds=FloatVar(), minmax="min")
+    high = 7e307
+    step = np.spacing(high)
+
+    def draw(values):
+        model.generator = np.random.default_rng(45)
+        return [model.get_index_roulette_wheel_selection(values) for _ in range(40)]
+
+    assert draw([high - 2 * step, high - step, high]) == draw([0, 1, 2])

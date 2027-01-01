@@ -735,7 +735,9 @@ class Optimizer:
         # Bound both the largest difference and the sum of all weights.
         scale = np.max(np.abs(finite_costs))
         if scale > np.finfo(float).max / (2 * len(finite_costs)):
-            finite_costs = finite_costs / scale
+            # A power of two preserves differences between nearby large floats.
+            shift = (2 * len(finite_costs) - 1).bit_length()
+            finite_costs = np.ldexp(finite_costs, -shift)
         final_fitness[finite] = finite_costs.max() - finite_costs
         if not final_fitness.any():
             return int(self.generator.choice(np.flatnonzero(finite)))
