@@ -140,7 +140,12 @@ class Problem:
 
     @staticmethod
     def _unique_bound_names(bounds):
-        names = [var.name for var in bounds]
+        return Problem._unique_names([var.name for var in bounds])
+
+    @staticmethod
+    def _unique_names(names):
+        """Keep the first occurrence of each name and add suffixes such as `_2` to the others."""
+        names = list(names)
         reserved = set(names)
         if len(reserved) == len(names):
             return names
