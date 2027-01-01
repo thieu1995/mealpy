@@ -107,3 +107,33 @@ def test_roulette_handles_penalties_and_mirrored_objectives():
     model.problem.minmax = "max"
     model.generator = np.random.default_rng(45)
     assert draws == [model.get_index_roulette_wheel_selection(-scores) for _ in range(40)]
+
+
+@pytest.mark.parametrize("scores", [[-1., 0., 1.], [0., 0., 1.]])
+@pytest.mark.parametrize("direction", ["min", "max"])
+def test_roulette_with_large_finite_scores(scores, direction):
+    from mealpy import Problem
+    model = ALO.OriginalALO(epoch=1, pop_size=10)
+    model.problem = Problem(bounds=FloatVar(), minmax=direction)
+    scores = np.array(scores) * (1 if direction == "min" else -1)
+
+    def draw(values):
+        model.generator = np.random.default_rng(45)
+        return [model.get_index_roulette_wheel_selection(values) for _ in range(40)]
+
+    with np.errstate(over="raise", invalid="raise"):
+        assert draw(scores * np.finfo(float).max) == draw(scores)
+
+
+def test_roulette_preserves_differences_between_nearby_large_scores():
+    from mealpy import Problem
+    model = ALO.OriginalALO(epoch=1, pop_size=10)
+    model.problem = Problem(bounds=FloatVar(), minmax="min")
+    high = 7e307
+    step = np.spacing(high)
+
+    def draw(values):
+        model.generator = np.random.default_rng(45)
+        return [model.get_index_roulette_wheel_selection(values) for _ in range(40)]
+
+    assert draw([high - 2 * step, high - step, high]) == draw([0, 1, 2])
